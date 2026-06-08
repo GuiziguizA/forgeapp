@@ -1,0 +1,12 @@
+{"ts":"2026-06-06T16:16:38Z","session_id":"30f2dd0f-ba39-4e76-a612-31b412c51b20","skill":"forge:status","trigger":"slash"}
+{"ts":"2026-06-06T16:16:47Z","session_id":"30f2dd0f-ba39-4e76-a612-31b412c51b20","skill":"forge:status","trigger":"tool"}
+{"ts":"2026-06-06T16:17:53Z","session_id":"30f2dd0f-ba39-4e76-a612-31b412c51b20","skill":"forge:spec","trigger":"slash"}
+{"ts":"2026-06-06T16:24:19Z","session_id":"22763a14-7704-4313-b179-0d8b94974dfd","skill":"forge:spec","trigger":"slash"}
+{"ts":"2026-06-06T16:41:26Z","session_id":"22763a14-7704-4313-b179-0d8b94974dfd","skill":"forge:design","trigger":"tool"}
+{"ts":"2026-06-06T16:50:26Z","session_id":"018823d7-bcce-4de8-b2c9-4cc4bcd06445","skill":"forge:recall","trigger":"tool"}
+{"ts":"2026-06-06T17:29:25Z","session_id":"22763a14-7704-4313-b179-0d8b94974dfd","skill":"forge:build","trigger":"slash"}
+{"ts":"2026-06-07T16:48:01Z","session_id":"22763a14-7704-4313-b179-0d8b94974dfd","skill":"save","trigger":"slash"}
+{"ts":"2026-06-07T17:39:50Z","session_id":"22763a14-7704-4313-b179-0d8b94974dfd","skill":"save","trigger":"slash"}
+{"ts":"2026-06-08T06:45:24Z","session_id":"22763a14-7704-4313-b179-0d8b94974dfd","skill":"forge:remember","trigger":"tool"}
+{"ts":"2026-06-08T07:44:03Z","session_id":"22763a14-7704-4313-b179-0d8b94974dfd","skill":"forge:build","trigger":"slash"}
+{"ts":"2026-06-08T10:31:28Z","session_id":"22763a14-7704-4313-b179-0d8b94974dfd","skill":"save","trigger":"slash"}

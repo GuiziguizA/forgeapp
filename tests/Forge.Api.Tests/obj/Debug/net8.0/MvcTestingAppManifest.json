@@ -1,0 +1,6 @@
+{
+  "Forge.Api, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\dev\\tikenet\\src\\Forge.Api",
+  "Forge.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\dev\\tikenet\\src\\Forge.Application",
+  "Forge.Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\dev\\tikenet\\src\\Forge.Domain",
+  "Forge.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "C:\\dev\\tikenet\\src\\Forge.Infrastructure"
+}

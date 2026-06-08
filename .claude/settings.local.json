@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dotnet *)",
+      "Read(//c/Users/GuillaumeALISSE/AppData/Roaming/NuGet/**)",
+      "Read(//c/Users/GuillaumeALISSE/.nuget/NuGet/**)",
+      "Bash(n)",
+      "Bash(powershell.exe -Command ' *)",
+      "Bash(cmd *)",
+      "Bash(powershell *)",
+      "Bash(curl -s -o /dev/null -w \"back HTTP %{http_code}\\\\n\" http://localhost:5170/api/sessions)",
+      "Bash(curl -s -o /dev/null -w \"front HTTP %{http_code}\\\\n\" http://localhost:4200)",
+      "Bash(ConnectionStrings__MariaDb=\"Server=localhost;Port=13306;Database=forge;User=forge;Password=forge;TreatTinyAsBoolean=true\" dotnet ef migrations add AddSpecProposalsAndCurrentSpecContent --project src/Forge.Infrastructure --startup-project src/Forge.Api --output-dir Persistence/Migrations)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5170/api/sessions)",
+      "Bash(curl -s \"http://localhost:5170/api/sessions/2\")",
+      "Bash(curl -s \"http://localhost:5170/api/sessions/2/spec-versions\")",
+      "Bash(curl -s \"http://localhost:5170/api/sessions/2/spec-proposals\")",
+      "Bash(python -c \"import sys,json; data=json.load\\(sys.stdin\\); p=[x for x in data if x['id']==2][0]; print\\(p['operationsJson']\\)\")"
+    ]
+  },
+  "enabledPlugins": {}
+}

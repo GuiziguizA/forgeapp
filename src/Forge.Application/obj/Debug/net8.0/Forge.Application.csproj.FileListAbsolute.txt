@@ -1,0 +1,15 @@
+C:\dev\tikenet\src\Forge.Application\bin\Debug\net8.0\Forge.Application.deps.json
+C:\dev\tikenet\src\Forge.Application\bin\Debug\net8.0\Forge.Application.dll
+C:\dev\tikenet\src\Forge.Application\bin\Debug\net8.0\Forge.Application.pdb
+C:\dev\tikenet\src\Forge.Application\bin\Debug\net8.0\Forge.Domain.dll
+C:\dev\tikenet\src\Forge.Application\bin\Debug\net8.0\Forge.Domain.pdb
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\Forge.Application.csproj.AssemblyReference.cache
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\Forge.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\Forge.Application.AssemblyInfoInputs.cache
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\Forge.Application.AssemblyInfo.cs
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\Forge.Application.csproj.CoreCompileInputs.cache
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\Forge.Ap.41C27F58.Up2Date
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\Forge.Application.dll
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\refint\Forge.Application.dll
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\Forge.Application.pdb
+C:\dev\tikenet\src\Forge.Application\obj\Debug\net8.0\ref\Forge.Application.dll

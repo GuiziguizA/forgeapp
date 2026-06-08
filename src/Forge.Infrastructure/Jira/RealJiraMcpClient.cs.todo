@@ -1,0 +1,2 @@
+// TODO: Implement RealJiraMcpClient once ADR-007 is resolved (transport: HTTP or stdio, auth: API token or OAuth).
+// See: C:\dev\tikenet\.forge\design\ADR-007-client-mcp-jira.md

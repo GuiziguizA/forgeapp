@@ -1,0 +1,22 @@
+services:
+  mariadb:
+    image: mariadb:11
+    container_name: forge-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: forge
+      MARIADB_DATABASE: forge
+      MARIADB_USER: forge
+      MARIADB_PASSWORD: forge
+    ports:
+      - "13306:3306"
+    volumes:
+      - forge-mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  forge-mariadb-data:
