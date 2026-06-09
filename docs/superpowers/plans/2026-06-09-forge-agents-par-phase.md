@@ -883,7 +883,8 @@ Expected: build OK ; tous les tests passent (les nouveaux + tous les existants, 
 - [ ] **Step 14: Commit**
 
 ```bash
-git add -A
+# add explicite (le repo versionne bin/obj — ne JAMAIS faire `git add -A`/`git add .`)
+git add src/Forge.Application/Interfaces/IClaudeRunner.cs src/Forge.Infrastructure/Claude/ClaudeProcessRunner.cs src/Forge.Infrastructure/Claude/ClaudeOptions.cs src/Forge.Application/Services/ClaudeStreamService.cs src/Forge.Infrastructure/DependencyInjection.cs src/Forge.Infrastructure/Forge.Infrastructure.csproj tests/Forge.Api.Tests/Fakes/FakeClaudeRunner.cs tests/Forge.Api.Tests/Fakes/StubAgentProfileProvider.cs tests/Forge.Api.Tests/Infrastructure/ForgeWebApplicationFactory.cs tests/Forge.Application.Tests/ClaudeStreamServiceTests.cs tests/Forge.Infrastructure.Tests/Claude/ClaudeProcessRunnerArgumentsTests.cs
 git commit -m "feat(agents): câble les profils dans le flux Claude (signature IClaudeRunner)
 
 Le system prompt et le modèle proviennent désormais du profil de phase
