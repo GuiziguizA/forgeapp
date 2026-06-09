@@ -5,8 +5,8 @@
     "OTEL_LOGS_EXPORTER": "otlp",
     "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
     "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
-    "FORGE_BUILD_CMD": "dotnet build C:/dev/tikenet/Forge.sln -warnaserror",
-    "FORGE_TEST_CMD": "dotnet test C:/dev/tikenet/Forge.sln",
+    "FORGE_BUILD_CMD": "dotnet build Forge.sln -warnaserror",
+    "FORGE_TEST_CMD": "dotnet test Forge.sln",
     "FORGE_VAULT": "C:/dev/cerveau"
   },
   "permissions": {
