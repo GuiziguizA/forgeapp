@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FluentAssertions;
+using Forge.Application.Agents;
 using Forge.Application.Exceptions;
 using Forge.Application.Interfaces;
 using Forge.Application.Services;
@@ -16,9 +17,16 @@ public class ClaudeStreamServiceTests
     private readonly IMessageRepository _messages = Substitute.For<IMessageRepository>();
     private readonly ISessionRepository _sessions = Substitute.For<ISessionRepository>();
     private readonly ISpecProposalRepository _proposals = Substitute.For<ISpecProposalRepository>();
+    private readonly IAgentProfileProvider _profiles = Substitute.For<IAgentProfileProvider>();
+
+    public ClaudeStreamServiceTests()
+    {
+        _profiles.GetByPhase(Arg.Any<string>())
+            .Returns(new AgentProfile("spec", "Analyste produit", "spec", null, "SYS"));
+    }
 
     private ClaudeStreamService CreateService() =>
-        new(_runner, _messages, _sessions, _proposals, NullLogger<ClaudeStreamService>.Instance);
+        new(_runner, _messages, _sessions, _proposals, _profiles, NullLogger<ClaudeStreamService>.Instance);
 
     private static async IAsyncEnumerable<string> TokenStream(params string[] tokens)
     {
@@ -54,7 +62,7 @@ public class ClaudeStreamServiceTests
     public async Task StreamAsync_WhenRunnerYieldsTextTokens_ReturnsTokensThenCompletedMessageId()
     {
         SeedSession(Session.Create("S"));
-        _runner.RunAsync(Arg.Any<string>(), 1, default).Returns(TokenStream("Hello", " World"));
+        _runner.RunAsync(Arg.Any<string>(), 1, Arg.Any<string>(), Arg.Any<string?>(), default).Returns(TokenStream("Hello", " World"));
 
         var service = CreateService();
         var results = new List<ClaudeStreamItem>();
@@ -86,7 +94,7 @@ public class ClaudeStreamServiceTests
 #pragma warning restore CS0162
         }
 
-        _runner.RunAsync(Arg.Any<string>(), 1, default).Returns(FailingStream());
+        _runner.RunAsync(Arg.Any<string>(), 1, Arg.Any<string>(), Arg.Any<string?>(), default).Returns(FailingStream());
 
         var service = CreateService();
         var act = async () =>
@@ -115,7 +123,7 @@ public class ClaudeStreamServiceTests
                 new { op = "append_to_section", name = "Règles métier", content = "- **RG2** — ajout" }
             }
         });
-        _runner.RunAsync(Arg.Any<string>(), 1, default).Returns(TokenStream(json));
+        _runner.RunAsync(Arg.Any<string>(), 1, Arg.Any<string>(), Arg.Any<string?>(), default).Returns(TokenStream(json));
 
         var service = CreateService();
         var results = new List<ClaudeStreamItem>();
@@ -134,7 +142,7 @@ public class ClaudeStreamServiceTests
     public async Task StreamAsync_WhenResponseStartsWithText_EmitsCompletionNotProposal()
     {
         SeedSession(Session.Create("S"));
-        _runner.RunAsync(Arg.Any<string>(), 1, default)
+        _runner.RunAsync(Arg.Any<string>(), 1, Arg.Any<string>(), Arg.Any<string?>(), default)
             .Returns(TokenStream("Peux-tu préciser la portée ?"));
 
         var service = CreateService();
@@ -152,7 +160,7 @@ public class ClaudeStreamServiceTests
     public async Task StreamAsync_WhenResponseLooksLikeJsonButIsInvalid_FallsBackToTextCompletion()
     {
         SeedSession(Session.Create("S"));
-        _runner.RunAsync(Arg.Any<string>(), 1, default)
+        _runner.RunAsync(Arg.Any<string>(), 1, Arg.Any<string>(), Arg.Any<string?>(), default)
             .Returns(TokenStream("{ \"operations\": [ // broken json"));
 
         var service = CreateService();
@@ -171,7 +179,7 @@ public class ClaudeStreamServiceTests
     {
         SeedSession(Session.Create("S"));
         var json = JsonSerializer.Serialize(new { hello = "world" });
-        _runner.RunAsync(Arg.Any<string>(), 1, default).Returns(TokenStream(json));
+        _runner.RunAsync(Arg.Any<string>(), 1, Arg.Any<string>(), Arg.Any<string?>(), default).Returns(TokenStream(json));
 
         var service = CreateService();
         var results = new List<ClaudeStreamItem>();

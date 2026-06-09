@@ -45,6 +45,10 @@ public sealed class ForgeWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<IClaudeRunner>();
             services.AddScoped<IClaudeRunner>(_ => new FakeClaudeRunner());
 
+            // 3bis. Remplacer IAgentProfileProvider (pas de fichiers agents/ dans le projet de test)
+            services.RemoveAll<IAgentProfileProvider>();
+            services.AddSingleton<IAgentProfileProvider>(new StubAgentProfileProvider());
+
             // 4. EnsureCreated — appliqué via un scope de démarrage
             var sp = services.BuildServiceProvider();
             using var scope = sp.CreateScope();

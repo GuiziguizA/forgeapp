@@ -1,5 +1,6 @@
 using Forge.Application.Interfaces;
 using Forge.Application.Services;
+using Forge.Infrastructure.Agents;
 using Forge.Infrastructure.Claude;
 using Forge.Infrastructure.Jira;
 using Forge.Infrastructure.Persistence;
@@ -37,6 +38,10 @@ public static class DependencyInjection
         // Claude runner — ADR-001, ADR-004, ADR-005
         services.Configure<ClaudeOptions>(configuration.GetSection("Claude"));
         services.AddScoped<IClaudeRunner, ClaudeProcessRunner>();
+
+        // Profils d'agent — Bloc A : chargés depuis agents/*.md, immuables → Singleton
+        services.Configure<AgentOptions>(configuration.GetSection("Agents"));
+        services.AddSingleton<IAgentProfileProvider, FileAgentProfileProvider>();
 
         // Jira MCP client — ADR-007 résolu : Fake en dev/tests sans credentials, Real en prod.
         // Bascule via Jira:Mode = "Fake" (défaut) ou "Real".
