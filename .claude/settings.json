@@ -5,8 +5,8 @@
     "OTEL_LOGS_EXPORTER": "otlp",
     "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
     "OTEL_EXPORTER_OTLP_ENDPOINT": "http://localhost:4317",
-    "FORGE_BUILD_CMD": "dotnet build C:/dev/tikenet/Forge.sln -warnaserror",
-    "FORGE_TEST_CMD": "dotnet test C:/dev/tikenet/Forge.sln",
+    "FORGE_BUILD_CMD": "dotnet build C:/dev/forgeapp/Forge.sln -warnaserror",
+    "FORGE_TEST_CMD": "dotnet test C:/dev/forgeapp/Forge.sln",
     "FORGE_VAULT": "C:/dev/cerveau"
   },
   "permissions": {
@@ -31,5 +31,5 @@
   "enabledPlugins": {
     "forge@forge-marketplace": true
   },
-  "_comment": "Config projet tikenet pour le plugin Forge (.NET). Permissions = défense en profondeur (l'enforcement dur est dans les hooks Forge). Env = gates build/test bloquantes + vault de fabrique."
+  "_comment": "Config projet forgeapp pour le plugin Forge (.NET). Permissions = défense en profondeur (l'enforcement dur est dans les hooks Forge). Env = gates build/test bloquantes + vault de fabrique."
 }
