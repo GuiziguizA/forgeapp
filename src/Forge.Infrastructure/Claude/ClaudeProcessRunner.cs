@@ -25,6 +25,8 @@ public class ClaudeProcessRunner : IClaudeRunner
     public async IAsyncEnumerable<string> RunAsync(
         string prompt,
         int sessionId,
+        string systemPrompt,
+        string? model,
         [EnumeratorCancellation] CancellationToken ct = default)
     {
         var sessionTempDir = Path.Combine(_options.WorkingDirectory, "forge-sessions", sessionId.ToString());
@@ -34,7 +36,7 @@ public class ClaudeProcessRunner : IClaudeRunner
             "ClaudeRunner.Start SessionId={SessionId} PromptLength={PromptLength} WorkingDirectory={WorkingDirectory}",
             sessionId, prompt.Length, sessionTempDir);
 
-        var psi = BuildProcessStartInfo(sessionTempDir);
+        var psi = BuildProcessStartInfo(sessionTempDir, systemPrompt, model);
         using var process = new Process { StartInfo = psi };
 
         process.Start();
@@ -94,7 +96,7 @@ public class ClaudeProcessRunner : IClaudeRunner
             sessionId, sw.ElapsedMilliseconds, process.ExitCode);
     }
 
-    private ProcessStartInfo BuildProcessStartInfo(string workingDir)
+    private ProcessStartInfo BuildProcessStartInfo(string workingDir, string systemPrompt, string? model)
     {
         var psi = new ProcessStartInfo
         {
@@ -107,18 +109,11 @@ public class ClaudeProcessRunner : IClaudeRunner
             CreateNoWindow = true,
         };
 
-        // Static args only — no user input (ADR-001). ArgumentList auto-escapes per platform.
-        psi.ArgumentList.Add("--print");
-        psi.ArgumentList.Add("--output-format");
-        psi.ArgumentList.Add("text");
+        // Args statiques + profil (ADR-001 : aucune entrée user en argument CLI ; le prompt passe par stdin)
+        foreach (var arg in BuildClaudeArguments(systemPrompt, model))
+            psi.ArgumentList.Add(arg);
 
-        if (!string.IsNullOrWhiteSpace(_options.AppendSystemPrompt))
-        {
-            psi.ArgumentList.Add("--append-system-prompt");
-            psi.ArgumentList.Add(_options.AppendSystemPrompt);
-        }
-
-        // ADR-005: explicit whitelist — clear all inherited env vars then add whitelist
+        // ADR-005 : whitelist explicite des variables d'environnement
         psi.Environment.Clear();
         foreach (var key in _options.AllowedEnvVars)
         {
@@ -128,5 +123,24 @@ public class ClaudeProcessRunner : IClaudeRunner
         }
 
         return psi;
+    }
+
+    internal static IReadOnlyList<string> BuildClaudeArguments(string systemPrompt, string? model)
+    {
+        var args = new List<string> { "--print", "--output-format", "text" };
+
+        if (!string.IsNullOrWhiteSpace(systemPrompt))
+        {
+            args.Add("--append-system-prompt");
+            args.Add(systemPrompt);
+        }
+
+        if (!string.IsNullOrWhiteSpace(model))
+        {
+            args.Add("--model");
+            args.Add(model);
+        }
+
+        return args;
     }
 }

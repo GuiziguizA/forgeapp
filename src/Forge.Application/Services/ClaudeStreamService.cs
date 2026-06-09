@@ -13,6 +13,7 @@ public class ClaudeStreamService
     private readonly IMessageRepository _messages;
     private readonly ISessionRepository _sessions;
     private readonly ISpecProposalRepository _proposals;
+    private readonly IAgentProfileProvider _profiles;
     private readonly ILogger<ClaudeStreamService> _logger;
 
     public ClaudeStreamService(
@@ -20,12 +21,14 @@ public class ClaudeStreamService
         IMessageRepository messages,
         ISessionRepository sessions,
         ISpecProposalRepository proposals,
+        IAgentProfileProvider profiles,
         ILogger<ClaudeStreamService> logger)
     {
         _runner = runner;
         _messages = messages;
         _sessions = sessions;
         _proposals = proposals;
+        _profiles = profiles;
         _logger = logger;
     }
 
@@ -57,7 +60,12 @@ public class ClaudeStreamService
 
         var started = System.Diagnostics.Stopwatch.StartNew();
 
-        await foreach (var token in _runner.RunAsync(prompt, sessionId, ct))
+        // MVP Bloc A : phase constante "spec" (la transition multi-phases est le Bloc B).
+        // GetByPhase lève KeyNotFoundException si le profil "spec" est absent — validation
+        // au démarrage (fail-fast) prévue en Bloc B ; en MVP l'erreur remonte via le flux SSE.
+        var profile = _profiles.GetByPhase("spec");
+
+        await foreach (var token in _runner.RunAsync(prompt, sessionId, profile.SystemPrompt, profile.Model, ct))
         {
             accumulated.Append(token);
             yield return ClaudeStreamItem.ForToken(token);

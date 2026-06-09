@@ -4,7 +4,7 @@ namespace Forge.Api.Tests.Fakes;
 
 /// <summary>
 /// Fake IClaudeRunner qui streame des tokens cannés en mémoire.
-/// Capture le dernier prompt reçu pour les assertions de test.
+/// Capture les derniers paramètres reçus pour les assertions de test.
 /// </summary>
 public sealed class FakeClaudeRunner : IClaudeRunner
 {
@@ -14,6 +14,8 @@ public sealed class FakeClaudeRunner : IClaudeRunner
 
     public string? LastPrompt { get; private set; }
     public int LastSessionId { get; private set; }
+    public string? LastSystemPrompt { get; private set; }
+    public string? LastModel { get; private set; }
 
     public FakeClaudeRunner(string[]? cannedTokens = null)
     {
@@ -23,10 +25,14 @@ public sealed class FakeClaudeRunner : IClaudeRunner
     public async IAsyncEnumerable<string> RunAsync(
         string prompt,
         int sessionId,
+        string systemPrompt,
+        string? model,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct = default)
     {
         LastPrompt = prompt;
         LastSessionId = sessionId;
+        LastSystemPrompt = systemPrompt;
+        LastModel = model;
 
         foreach (var token in _cannedTokens)
         {
