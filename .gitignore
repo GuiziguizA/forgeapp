@@ -1,0 +1,18 @@
+# Build output (.NET)
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio / Rider user-specific & IDE files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+# Test results
+[Tt]est[Rr]esults/
+*.trx
+
+# Locally produced NuGet packages
+*.nupkg
+*.snupkg
