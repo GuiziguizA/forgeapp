@@ -101,12 +101,21 @@ Les tests fournissent déjà leur propre `API_BASE_URL` → non impactés.
 documente la variable. Les mots de passe MariaDB restent triviaux (`forge`/`forge`) — acceptable
 en dev local uniquement.
 
-## Risque connu / à valider au runtime
+## Risque connu — VALIDÉ au runtime (2026-06-10)
 
-Le `claude` CLI en mode headless (`--print`) **devrait** fonctionner avec `ANTHROPIC_API_KEY`
-seule, mais selon la version il peut exiger un onboarding/config initial dans `$HOME/.claude`.
-Mitigation : `HOME` + `CLAUDE_CONFIG_DIR` présents dans l'image ; validation au premier run.
-Fallback si blocage : monter un volume de config claude depuis l'hôte.
+Le `claude` CLI en mode headless (`--print`) **fonctionne avec `ANTHROPIC_API_KEY` seule** :
+testé dans le conteneur (`claude --version` + un prompt court) et via le chemin applicatif complet
+(front → proxy nginx → API → `ClaudeProcessRunner` → API Anthropic). Le whitelisting d'env de
+`ClaudeProcessRunner` transmet bien `ANTHROPIC_API_KEY` (présent dans `AllowedEnvVars`). Aucun
+onboarding `$HOME/.claude` n'a été nécessaire.
+
+Pré-requis côté utilisateur (hors dockerisation) :
+
+1. **Créer le fichier `.env`** (pas `.env.example`) à la racine, avec `ANTHROPIC_API_KEY=...`.
+   Docker Compose ne lit que `.env`. Recréer le conteneur après modification : `docker compose up -d`.
+2. **Solde de crédit API suffisant.** Une clé sans crédit renvoie `Credit balance is too low`
+   (réponse de l'API Anthropic, remontée proprement en `event: error` SSE jusqu'au front). À
+   recharger sur console.anthropic.com.
 
 ## Critères de succès
 
