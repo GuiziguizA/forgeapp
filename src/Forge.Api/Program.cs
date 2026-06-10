@@ -1,5 +1,7 @@
 using Forge.Application.Commands;
 using Forge.Infrastructure;
+using Forge.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,6 +30,15 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod()));
 
 var app = builder.Build();
+
+// Applique les migrations EF au démarrage. Exclu en environnement "Test"
+// (les tests d'intégration utilisent SQLite + EnsureCreated via ForgeWebApplicationFactory).
+if (!app.Environment.IsEnvironment("Test"))
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<ForgeDbContext>();
+    db.Database.Migrate();
+}
 
 if (app.Environment.IsDevelopment())
 {
