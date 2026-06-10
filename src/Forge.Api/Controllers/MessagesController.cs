@@ -122,6 +122,15 @@ public class MessagesController : ControllerBase
             await Response.WriteAsync($"event: error\ndata: {errorPayload}\n\n", ct);
             await Response.Body.FlushAsync(ct);
         }
+        catch (System.Collections.Generic.KeyNotFoundException ex)
+        {
+            // Profil d'agent introuvable pour la phase (config agents/ incomplète) :
+            // erreur actionnable via SSE plutôt qu'un stream avorté (revue finale Bloc A, I-1).
+            _logger.LogError(ex, "AgentProfile.Missing SessionId={SessionId}", sessionId);
+            var errorPayload = System.Text.Json.JsonSerializer.Serialize(new { message = $"Configuration d'agent manquante : {ex.Message}" });
+            await Response.WriteAsync($"event: error\ndata: {errorPayload}\n\n", ct);
+            await Response.Body.FlushAsync(ct);
+        }
     }
 }
 
