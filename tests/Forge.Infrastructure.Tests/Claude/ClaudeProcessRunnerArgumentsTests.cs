@@ -32,4 +32,11 @@ public class ClaudeProcessRunnerArgumentsTests
         var args = ClaudeProcessRunner.BuildClaudeArguments("SYS", null);
         args.Should().NotContain("--model");
     }
+
+    [Fact]
+    public void BuildClaudeArguments_WithEmptySystemPrompt_OmitsSystemPromptFlag()
+    {
+        var args = ClaudeProcessRunner.BuildClaudeArguments("", null);
+        args.Should().NotContain("--append-system-prompt");
+    }
 }

@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 namespace Forge.Infrastructure.Agents;
 
 /// <summary>
-/// Charge tous les profils *.md du répertoire configuré au démarrage (fail-fast si absent/vide)
-/// et les met en cache. Enregistré en Singleton (profils immuables).
+/// Charge tous les profils *.md du répertoire configuré au premier usage (fail-fast si absent/vide)
+/// et les met en cache. Enregistré en Singleton lazy (profils immuables).
 /// </summary>
 public sealed class FileAgentProfileProvider : IAgentProfileProvider
 {

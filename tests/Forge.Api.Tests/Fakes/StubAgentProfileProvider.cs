@@ -11,7 +11,10 @@ public sealed class StubAgentProfileProvider : IAgentProfileProvider
     private readonly AgentProfile _profile =
         new("spec", "Analyste produit", "spec", null, "SYSTEM PROMPT DE TEST");
 
-    public AgentProfile GetByPhase(string phase) => _profile;
+    public AgentProfile GetByPhase(string phase) =>
+        phase.Equals("spec", StringComparison.OrdinalIgnoreCase)
+            ? _profile
+            : throw new KeyNotFoundException($"Phase '{phase}' non configurée dans le stub.");
     public AgentProfile GetByKey(string key) => _profile;
     public IReadOnlyList<AgentProfile> All() => new[] { _profile };
 }

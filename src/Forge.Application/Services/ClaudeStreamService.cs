@@ -60,7 +60,9 @@ public class ClaudeStreamService
 
         var started = System.Diagnostics.Stopwatch.StartNew();
 
-        // MVP Bloc A : phase constante "spec" (la transition multi-phases est le Bloc B)
+        // MVP Bloc A : phase constante "spec" (la transition multi-phases est le Bloc B).
+        // GetByPhase lève KeyNotFoundException si le profil "spec" est absent — validation
+        // au démarrage (fail-fast) prévue en Bloc B ; en MVP l'erreur remonte via le flux SSE.
         var profile = _profiles.GetByPhase("spec");
 
         await foreach (var token in _runner.RunAsync(prompt, sessionId, profile.SystemPrompt, profile.Model, ct))
