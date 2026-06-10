@@ -44,7 +44,10 @@ Fichier : `src/Forge.Api/Dockerfile` (multi-stage).
   - `ASPNETCORE_ENVIRONMENT=Development` (active Swagger)
   - `ConnectionStrings__MariaDb=Server=mariadb;Port=3306;Database=forge;User=forge;Password=forge;TreatTinyAsBoolean=true`
   - `Claude__BinaryPath=claude` (écrase le chemin Windows hardcodé d'`appsettings.Development.json`)
-  - `ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}` (depuis `.env`)
+  - `CLAUDE_CONFIG_DIR=/claude-config` — auth via l'**abonnement Claude** (OAuth)
+- **Auth Claude (mode abonnement, retenu)** : le `.credentials.json` du client claude de l'hôte est
+  monté en lecture seule dans `/claude-config` (chemin via `CLAUDE_CREDENTIALS_FILE` dans `.env`).
+  Pas d'`ANTHROPIC_API_KEY` (sinon le CLI bascule en mode API facturé). Le mode API reste possible en option.
 - `depends_on: mariadb (condition: service_healthy)`, écoute sur `8080` (défaut .NET 8).
 
 ## Service `web`
@@ -97,25 +100,30 @@ Les tests fournissent déjà leur propre `API_BASE_URL` → non impactés.
 
 ## Secrets
 
-`.env` (non versionné, gitignore à vérifier) fournit `ANTHROPIC_API_KEY`. Un `.env.example`
-documente la variable. Les mots de passe MariaDB restent triviaux (`forge`/`forge`) — acceptable
-en dev local uniquement.
+`.env` (non versionné, ignoré par git) fournit `CLAUDE_CREDENTIALS_FILE` (chemin du `.credentials.json`
+du client claude de l'hôte). Un `.env.example` documente les deux modes (abonnement OAuth / clé API).
+Le `.credentials.json` (token OAuth) est monté en lecture seule, jamais copié dans l'image ni versionné.
+Les mots de passe MariaDB restent triviaux (`forge`/`forge`) — acceptable en dev local uniquement.
 
-## Risque connu — VALIDÉ au runtime (2026-06-10)
+## Authentification Claude — VALIDÉE au runtime (2026-06-10)
 
-Le `claude` CLI en mode headless (`--print`) **fonctionne avec `ANTHROPIC_API_KEY` seule** :
-testé dans le conteneur (`claude --version` + un prompt court) et via le chemin applicatif complet
-(front → proxy nginx → API → `ClaudeProcessRunner` → API Anthropic). Le whitelisting d'env de
-`ClaudeProcessRunner` transmet bien `ANTHROPIC_API_KEY` (présent dans `AllowedEnvVars`). Aucun
-onboarding `$HOME/.claude` n'a été nécessaire.
+**Mode retenu : abonnement Claude (OAuth).** Le `.credentials.json` du client claude de l'hôte est
+monté en lecture seule dans `CLAUDE_CONFIG_DIR=/claude-config` ; `ANTHROPIC_API_KEY` est volontairement
+absente. Testé via le chemin applicatif complet (front → proxy nginx → API → `ClaudeProcessRunner` →
+abonnement) : claude produit ses réponses / propositions JSON-ops. Le whitelisting d'env de
+`ClaudeProcessRunner` transmet `CLAUDE_CONFIG_DIR` et `HOME` (présents dans `AllowedEnvVars`).
 
 Pré-requis côté utilisateur (hors dockerisation) :
 
-1. **Créer le fichier `.env`** (pas `.env.example`) à la racine, avec `ANTHROPIC_API_KEY=...`.
+1. **Être connecté au client claude sur l'hôte** (`claude login`) → le `.credentials.json` existe.
+2. **Renseigner `CLAUDE_CREDENTIALS_FILE`** dans `.env` (chemin absolu du `.credentials.json`).
    Docker Compose ne lit que `.env`. Recréer le conteneur après modification : `docker compose up -d`.
-2. **Solde de crédit API suffisant.** Une clé sans crédit renvoie `Credit balance is too low`
-   (réponse de l'API Anthropic, remontée proprement en `event: error` SSE jusqu'au front). À
-   recharger sur console.anthropic.com.
+
+Limites connues :
+- Montage en **lecture seule** : si l'access token expire, le conteneur ne le rafraîchit pas lui-même.
+  Utiliser claude sur l'hôte (qui rafraîchit le fichier) puis `docker compose up -d` au besoin.
+- Le mode **clé API** (`ANTHROPIC_API_KEY`) reste disponible en alternative (cf `.env.example`), mais
+  exige un solde de crédit suffisant (sinon `Credit balance is too low`).
 
 ## Critères de succès
 

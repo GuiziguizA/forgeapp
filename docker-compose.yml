@@ -30,7 +30,13 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__MariaDb: "Server=mariadb;Port=3306;Database=forge;User=forge;Password=forge;TreatTinyAsBoolean=true"
       Claude__BinaryPath: "claude"
-      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      # Authentification via l'abonnement Claude (OAuth / `claude login`), PAS l'API facturée.
+      # Le CLI lit les credentials dans CLAUDE_CONFIG_DIR ; ANTHROPIC_API_KEY est volontairement absente
+      # (si elle était présente, le CLI l'utiliserait en priorité → mode API).
+      CLAUDE_CONFIG_DIR: /claude-config
+    volumes:
+      # credentials OAuth du client claude de l'hôte (login abonnement), montés en lecture seule
+      - "${CLAUDE_CREDENTIALS_FILE:?Definir CLAUDE_CREDENTIALS_FILE dans .env}:/claude-config/.credentials.json:ro"
     ports:
       - "5170:8080"
 
