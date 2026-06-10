@@ -16,3 +16,6 @@
 # Locally produced NuGet packages
 *.nupkg
 *.snupkg
+
+# Secrets d'environnement (docker compose)
+.env

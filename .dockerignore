@@ -1,0 +1,22 @@
+# Artefacts .NET
+**/bin/
+**/obj/
+
+# Node / Angular
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Worktrees Claude (copies complètes du repo — à ne jamais envoyer au daemon)
+.claude/
+
+# Git & IDE
+.git/
+.vs/
+.vscode/
+
+# Docs & plans
+docs/
+
+# Secrets
+.env
