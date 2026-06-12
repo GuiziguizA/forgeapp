@@ -70,6 +70,22 @@ public class SpecProposalsController : ControllerBase
         }
         catch (NotFoundException ex) { return NotFound(new { error = ex.Message }); }
     }
+
+    // Diff merge-request d'une proposition contre la spec courante (vue Spécification).
+    [HttpGet("{id:int}/diff")]
+    [ProducesResponseType(typeof(SpecProposalDiffDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Diff(int sessionId, int id, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _mediator.Send(new GetSpecProposalDiffQuery(sessionId, id), ct);
+            return Ok(result);
+        }
+        catch (NotFoundException ex) { return NotFound(new { error = ex.Message }); }
+        catch (SpecOperationException ex) { return BadRequest(new { error = ex.Message }); }
+    }
 }
 
 public record AcceptSpecProposalRequest(string? EditedOperationsJson);

@@ -21,6 +21,7 @@ public class GetSessionQueryHandler : IRequestHandler<GetSessionQuery, SessionDt
             ?? throw new NotFoundException(nameof(Session), request.SessionId);
 
         return new SessionDto(session.Id, session.Title, session.Status.ToString(),
-            session.JiraProjectKey, session.InitialContext, session.CreatedAt, session.UpdatedAt);
+            session.JiraProjectKey, session.InitialContext, session.CreatedAt, session.UpdatedAt,
+            session.CurrentSpecContent);
     }
 }

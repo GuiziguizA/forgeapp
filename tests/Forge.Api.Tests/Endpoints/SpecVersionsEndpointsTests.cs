@@ -68,4 +68,46 @@ public class SpecVersionsEndpointsTests : IClassFixture<ForgeWebApplicationFacto
         // Horodatage présent
         versions.Should().AllSatisfy(v => v.CreatedAt.Should().NotBe(default));
     }
+
+    // Restore : charger une version comme spec courante (session Draft)
+    [Fact]
+    public async Task PostRestore_OnDraftSession_Returns200AndUpdatesCurrentSpec()
+    {
+        var createResp = await _client.PostAsJsonAsync("/api/sessions", new { title = "Restore session" });
+        var session = await createResp.Content.ReadFromJsonAsync<SessionDto>(JsonOpts);
+
+        // Deux versions ; on restaurera la première
+        var v1Resp = await _client.PostAsJsonAsync(
+            $"/api/sessions/{session!.Id}/spec-versions", new { content = "# V1" });
+        var v1 = await v1Resp.Content.ReadFromJsonAsync<SpecVersionDto>(JsonOpts);
+        await _client.PostAsJsonAsync(
+            $"/api/sessions/{session.Id}/spec-versions", new { content = "# V2" });
+
+        // Act — restaurer V1
+        var restore = await _client.PostAsync(
+            $"/api/sessions/{session.Id}/spec-versions/{v1!.Id}/restore", null);
+
+        // Assert — le contenu courant redevient V1
+        restore.StatusCode.Should().Be(HttpStatusCode.OK);
+        var get = await _client.GetAsync($"/api/sessions/{session.Id}");
+        var dto = await get.Content.ReadFromJsonAsync<SessionDto>(JsonOpts);
+        dto!.CurrentSpecContent.Should().Be("# V1");
+    }
+
+    // Restore refusé si la session n'est pas Draft
+    [Fact]
+    public async Task PostRestore_OnValidatedSession_Returns422()
+    {
+        var createResp = await _client.PostAsJsonAsync("/api/sessions", new { title = "Restore frozen" });
+        var session = await createResp.Content.ReadFromJsonAsync<SessionDto>(JsonOpts);
+        var vResp = await _client.PostAsJsonAsync(
+            $"/api/sessions/{session!.Id}/spec-versions", new { content = "# V1" });
+        var v1 = await vResp.Content.ReadFromJsonAsync<SpecVersionDto>(JsonOpts);
+        await _client.PatchAsync($"/api/sessions/{session.Id}/validate", null);
+
+        var restore = await _client.PostAsync(
+            $"/api/sessions/{session.Id}/spec-versions/{v1!.Id}/restore", null);
+
+        restore.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
 }

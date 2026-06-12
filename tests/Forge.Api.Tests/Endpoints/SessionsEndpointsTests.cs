@@ -88,4 +88,35 @@ public class SessionsEndpointsTests : IClassFixture<ForgeWebApplicationFactory>
         page1.Items[0].Id.Should().Be(lastCreatedId,
             "la session la plus récente doit apparaître en premier");
     }
+
+    // Dévalidation : Validated → Draft
+    [Fact]
+    public async Task PatchRevertToDraft_OnValidatedSession_Returns200AndBackToDraft()
+    {
+        // Arrange — créer puis valider
+        var create = await _client.PostAsJsonAsync("/api/sessions", new { title = "À dévalider" });
+        var created = await create.Content.ReadFromJsonAsync<SessionDto>(JsonOpts);
+        var validate = await _client.PatchAsync($"/api/sessions/{created!.Id}/validate", null);
+        validate.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Act — dévalider
+        var revert = await _client.PatchAsync($"/api/sessions/{created.Id}/revert-to-draft", null);
+
+        // Assert
+        revert.StatusCode.Should().Be(HttpStatusCode.OK);
+        var reverted = await revert.Content.ReadFromJsonAsync<SessionDto>(JsonOpts);
+        reverted!.Status.Should().Be("Draft");
+    }
+
+    // Dévalidation refusée si déjà Draft
+    [Fact]
+    public async Task PatchRevertToDraft_OnDraftSession_Returns422()
+    {
+        var create = await _client.PostAsJsonAsync("/api/sessions", new { title = "Déjà Draft" });
+        var created = await create.Content.ReadFromJsonAsync<SessionDto>(JsonOpts);
+
+        var revert = await _client.PatchAsync($"/api/sessions/{created!.Id}/revert-to-draft", null);
+
+        revert.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+    }
 }

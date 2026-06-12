@@ -7,6 +7,7 @@ import { SessionsApiService } from '../../core/services/sessions-api.service';
 import { MessagesApiService } from '../../core/services/messages-api.service';
 import { SpecVersionsApiService } from '../../core/services/spec-versions-api.service';
 import { ExportApiService } from '../../core/services/export-api.service';
+import { SpecProposalsApiService } from '../../core/services/spec-proposals-api.service';
 import { API_BASE_URL } from '../../core/tokens';
 import { Session } from '../../core/models/session.model';
 
@@ -16,6 +17,7 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     title: 'Test',
     status: 'Draft',
     jiraProjectKey: null,
+    currentSpecContent: null,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
     ...overrides,
@@ -29,6 +31,7 @@ describe('SessionDetailComponent', () => {
   let messagesApi: jasmine.SpyObj<MessagesApiService>;
   let specVersionsApi: jasmine.SpyObj<SpecVersionsApiService>;
   let exportApi: jasmine.SpyObj<ExportApiService>;
+  let proposalsApi: jasmine.SpyObj<SpecProposalsApiService>;
 
   function setup(sessionStatus: Session['status']): void {
     sessionsApi.get.and.returnValue(of(makeSession({ id: 1, status: sessionStatus })));
@@ -40,11 +43,12 @@ describe('SessionDetailComponent', () => {
 
   beforeEach(async () => {
     sessionsApi = jasmine.createSpyObj('SessionsApiService', [
-      'get', 'list', 'create', 'validate', 'archive',
+      'get', 'list', 'create', 'validate', 'archive', 'revertToDraft',
     ]);
     messagesApi = jasmine.createSpyObj('MessagesApiService', ['send', 'list', 'streamSse']);
     specVersionsApi = jasmine.createSpyObj('SpecVersionsApiService', ['list', 'save']);
     exportApi = jasmine.createSpyObj('ExportApiService', ['exportToJira']);
+    proposalsApi = jasmine.createSpyObj('SpecProposalsApiService', ['list', 'accept', 'reject', 'diff']);
 
     await TestBed.configureTestingModule({
       imports: [SessionDetailComponent],
@@ -53,6 +57,7 @@ describe('SessionDetailComponent', () => {
         { provide: MessagesApiService, useValue: messagesApi },
         { provide: SpecVersionsApiService, useValue: specVersionsApi },
         { provide: ExportApiService, useValue: exportApi },
+        { provide: SpecProposalsApiService, useValue: proposalsApi },
         { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigate']) },
         {
           provide: ActivatedRoute,
@@ -105,33 +110,115 @@ describe('SessionDetailComponent', () => {
     expect(exportButton).toBeUndefined();
   });
 
-  // copyToSpec — remplace le contenu courant de la textarea par le message Assistant
-  it('copyToSpec replace — overwrites specContent with the message content', () => {
-    setup('Draft');
-    component.specContent = 'ancien contenu';
+  // Le contenu courant (Session.CurrentSpecContent) alimente le panneau, pas une version périmée.
+  it('sources specContent from session.currentSpecContent', () => {
+    sessionsApi.get.and.returnValue(
+      of(makeSession({ id: 1, status: 'Draft', currentSpecContent: '# Spec courante' }))
+    );
+    messagesApi.list.and.returnValue(of([]));
+    specVersionsApi.list.and.returnValue(of([
+      { id: 1, sessionId: 1, versionNumber: 1, content: '# Version périmée', createdAt: '2026-01-01T00:00:00Z' } as never,
+    ]));
 
-    component.copyToSpec('# SPEC nouvelle', 'replace');
+    fixture.detectChanges();
 
-    expect(component.specContent).toBe('# SPEC nouvelle');
+    expect(component.specContent).toBe('# Spec courante');
   });
 
-  // copyToSpec — append concatène avec saut de ligne quand specContent n'est pas vide
-  it('copyToSpec append — concatenates with newline when specContent is not empty', () => {
-    setup('Draft');
-    component.specContent = 'partie 1';
+  // Repli sur la dernière version sauvegardée si aucun contenu courant.
+  it('falls back to latest saved version when currentSpecContent is null', () => {
+    sessionsApi.get.and.returnValue(of(makeSession({ id: 1, status: 'Draft', currentSpecContent: null })));
+    messagesApi.list.and.returnValue(of([]));
+    specVersionsApi.list.and.returnValue(of([
+      { id: 1, sessionId: 1, versionNumber: 1, content: '# Version 1', createdAt: '2026-01-01T00:00:00Z' } as never,
+    ]));
 
-    component.copyToSpec('partie 2', 'append');
+    fixture.detectChanges();
 
-    expect(component.specContent).toBe('partie 1\n\npartie 2');
+    expect(component.specContent).toBe('# Version 1');
   });
 
-  // copyToSpec append — quand specContent est vide, équivalent à replace (pas de \n\n leading)
-  it('copyToSpec append on empty spec — just sets the content', () => {
+  // Plus de boutons « → Spec (remplacer/ajouter) » : copie manuelle retirée.
+  it('does not render manual "→ Spec" copy buttons on assistant messages', () => {
+    sessionsApi.get.and.returnValue(of(makeSession({ id: 1, status: 'Draft' })));
+    messagesApi.list.and.returnValue(of([
+      { id: 1, sessionId: 1, role: 'Assistant', content: 'réponse', createdAt: '2026-01-01T00:00:00Z' } as never,
+    ]));
+    specVersionsApi.list.and.returnValue(of([]));
+
+    fixture.detectChanges();
+
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
+    const copyButtons = buttons.filter((b) => b.textContent?.includes('→ Spec'));
+    expect(copyButtons.length).toBe(0);
+  });
+
+  // Dévalider : bouton présent quand Validated, appelle l'API et repasse en Draft.
+  it('shows a "Dévalider" button when Validated and reverts to Draft on click', () => {
+    setup('Validated');
+
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
+    const revertBtn = buttons.find((b) => b.textContent?.includes('Dévalider'));
+    expect(revertBtn).toBeTruthy();
+
+    sessionsApi.revertToDraft.and.returnValue(of(makeSession({ id: 1, status: 'Draft' })));
+    component.revertToDraft();
+
+    expect(sessionsApi.revertToDraft).toHaveBeenCalledWith(1);
+    expect(component.session()!.status).toBe('Draft');
+  });
+
+  // En Draft, pas de bouton Dévalider.
+  it('does not show "Dévalider" when Draft', () => {
     setup('Draft');
-    component.specContent = '';
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('button'));
+    expect(buttons.some((b) => b.textContent?.includes('Dévalider'))).toBeFalse();
+  });
 
-    component.copyToSpec('contenu initial', 'append');
+  // Affiche la version de travail (ex. après chargement d'une V1 plus ancienne que la V2 courante).
+  it('labels the working version when current content matches an older saved version', () => {
+    sessionsApi.get.and.returnValue(
+      of(makeSession({ id: 1, status: 'Draft', currentSpecContent: '# V1' }))
+    );
+    messagesApi.list.and.returnValue(of([]));
+    specVersionsApi.list.and.returnValue(of([
+      { id: 1, sessionId: 1, versionNumber: 1, content: '# V1', createdAt: '2026-01-01T00:00:00Z' } as never,
+      { id: 2, sessionId: 1, versionNumber: 2, content: '# V2', createdAt: '2026-01-02T00:00:00Z' } as never,
+    ]));
 
-    expect(component.specContent).toBe('contenu initial');
+    fixture.detectChanges();
+
+    expect(component.workingVersionLabel()).toBe('v1');
+    expect(component.workingOnSavedVersion()).toBeTrue();
+  });
+
+  // Contenu édité ne correspondant à aucune version → « modifié ».
+  it('labels working version as "modifié" when content matches no saved version', () => {
+    sessionsApi.get.and.returnValue(
+      of(makeSession({ id: 1, status: 'Draft', currentSpecContent: '# V1' }))
+    );
+    messagesApi.list.and.returnValue(of([]));
+    specVersionsApi.list.and.returnValue(of([
+      { id: 1, sessionId: 1, versionNumber: 1, content: '# V1', createdAt: '2026-01-01T00:00:00Z' } as never,
+    ]));
+    fixture.detectChanges();
+
+    component.specContent = '# V1 édité';
+
+    expect(component.workingVersionLabel()).toBe('modifié');
+    expect(component.workingOnSavedVersion()).toBeFalse();
+  });
+
+  // Toggle Aperçu / Éditer : aperçu par défaut (rendu Markdown), édition sur demande.
+  it('defaults to preview mode and toggles to edit mode', () => {
+    setup('Draft');
+
+    expect(component.specEditing()).toBeFalse();
+
+    component.specEditing.set(true);
+    fixture.detectChanges();
+
+    const textarea = fixture.nativeElement.querySelector('textarea[placeholder^="Contenu de la spéc"]');
+    expect(textarea).toBeTruthy();
   });
 });

@@ -12,72 +12,74 @@ import { ProposalEvent } from '../../core/models/spec-proposal.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule],
   template: `
-    <div style="border: 1px solid #ccc; border-radius: 6px; padding: 0.75rem; background: #f7f9fc; margin: 0.5rem 0;">
-      <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
-        <strong style="color: #0050a0;">→ Proposition de modification</strong>
-        <span style="font-size: 0.75rem; color: #666;">
+    <div class="rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-md my-sm">
+      <div class="flex items-center gap-md mb-sm flex-wrap">
+        <strong class="text-primary font-body-md text-body-md flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[18px]">rate_review</span> Proposition de modification
+        </strong>
+        <span class="font-code-md text-code-md text-on-surface-variant">
           #{{ proposal().proposalId }} · {{ operationCount() }} opération{{ operationCount() > 1 ? 's' : '' }}
         </span>
       </div>
 
       @if (!editing()) {
-        <ul style="margin: 0.25rem 0 0.5rem 1.25rem; font-size: 0.85rem;">
+        <ul class="my-xs ml-lg list-disc space-y-xs font-body-md text-body-md text-on-surface">
           @for (op of operationsSummary(); track $index) {
-            <li><code>{{ op }}</code></li>
+            <li><code class="font-code-md text-code-md">{{ op }}</code></li>
           }
         </ul>
 
-        <details style="font-size: 0.8rem; margin-bottom: 0.5rem;">
-          <summary style="cursor: pointer; color: #555;">Voir le JSON brut</summary>
-          <pre style="background: #fff; padding: 0.5rem; border: 1px solid #eee; overflow-x: auto; max-height: 200px;">{{ formattedJson() }}</pre>
+        <details class="mb-sm font-body-md text-body-md text-on-surface-variant">
+          <summary class="cursor-pointer hover:text-on-surface transition-colors">Voir le JSON brut</summary>
+          <pre class="mt-xs bg-surface-container-low border border-outline-variant/20 rounded p-sm overflow-x-auto max-h-[200px] font-code-md text-code-md text-on-surface custom-scrollbar">{{ formattedJson() }}</pre>
         </details>
       } @else {
         <textarea
           [(ngModel)]="editedJson"
           rows="10"
-          style="width: 100%; font-family: monospace; font-size: 0.8rem; padding: 0.4rem; box-sizing: border-box;"
+          class="w-full box-border bg-surface-container-low border border-outline-variant/30 rounded p-sm font-code-md text-code-md text-on-surface focus:outline-none focus:border-primary/40 custom-scrollbar"
         ></textarea>
       }
 
       @if (errorMsg()) {
-        <p style="color: #c00; margin: 0.25rem 0; font-size: 0.85rem;">{{ errorMsg() }}</p>
+        <p class="text-error font-body-md text-body-md my-xs">{{ errorMsg() }}</p>
       }
 
-      <div style="display: flex; gap: 0.5rem; align-items: center;">
+      <div class="flex gap-sm items-center mt-sm flex-wrap">
         @if (!editing()) {
           <button
             type="button"
             (click)="accept.emit(null)"
             [disabled]="processing()"
-            style="background: #0070c0; color: white; border: none; padding: 0.4rem 0.8rem; cursor: pointer; border-radius: 3px;"
+            class="bg-primary text-on-primary-fixed font-body-md text-body-md font-bold px-md h-9 rounded-lg hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
           >Accepter</button>
 
           <button
             type="button"
             (click)="reject.emit()"
             [disabled]="processing()"
-            style="background: #c0392b; color: white; border: none; padding: 0.4rem 0.8rem; cursor: pointer; border-radius: 3px;"
+            class="border border-error/50 text-error font-body-md text-body-md px-md h-9 rounded-lg hover:bg-error-container/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >Rejeter</button>
 
           <button
             type="button"
             (click)="toggleEdit()"
             [disabled]="processing()"
-            style="padding: 0.4rem 0.8rem; cursor: pointer; border-radius: 3px;"
+            class="border border-outline-variant/50 text-on-surface font-body-md text-body-md px-md h-9 rounded-lg hover:bg-surface-container-high transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >Éditer</button>
         } @else {
           <button
             type="button"
             (click)="applyEdit()"
             [disabled]="processing()"
-            style="background: #0070c0; color: white; border: none; padding: 0.4rem 0.8rem; cursor: pointer; border-radius: 3px;"
+            class="bg-primary text-on-primary-fixed font-body-md text-body-md font-bold px-md h-9 rounded-lg hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
           >Accepter (édité)</button>
 
           <button
             type="button"
             (click)="cancelEdit()"
             [disabled]="processing()"
-            style="padding: 0.4rem 0.8rem; cursor: pointer; border-radius: 3px;"
+            class="border border-outline-variant/50 text-on-surface font-body-md text-body-md px-md h-9 rounded-lg hover:bg-surface-container-high transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >Annuler l'édition</button>
         }
       </div>

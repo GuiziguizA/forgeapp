@@ -2,6 +2,7 @@ using Forge.Application.Commands;
 using Forge.Application.DTOs;
 using Forge.Application.Exceptions;
 using Forge.Application.Queries;
+using Forge.Domain.Exceptions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
@@ -46,6 +47,22 @@ public class SpecVersionsController : ControllerBase
         {
             return NotFound(new { error = ex.Message });
         }
+    }
+
+    // Charger une version comme spec courante de travail (« reprendre depuis V3 »)
+    [HttpPost("{versionId:int}/restore")]
+    [ProducesResponseType(typeof(RestoreSpecVersionResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Restore(int sessionId, int versionId, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _mediator.Send(new RestoreSpecVersionCommand(sessionId, versionId), ct);
+            return Ok(result);
+        }
+        catch (NotFoundException ex) { return NotFound(new { error = ex.Message }); }
+        catch (DomainException ex) { return UnprocessableEntity(new { error = ex.Message }); }
     }
 }
 

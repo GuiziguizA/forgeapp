@@ -6,6 +6,7 @@ export interface Session {
   title: string;
   status: SessionStatus;
   jiraProjectKey: string | null;
+  currentSpecContent: string | null;
   createdAt: string;
   updatedAt: string;
 }

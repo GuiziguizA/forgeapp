@@ -59,6 +59,15 @@ public class Session
         UpdatedAt = DateTime.UtcNow;
     }
 
+    // Dévalidation : validated/archived → draft (rouvrir une session pour continuer à travailler)
+    public void ReturnToDraft()
+    {
+        if (Status == SessionStatus.Draft)
+            throw new DomainException("Session is already in Draft.");
+        Status = SessionStatus.Draft;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void UpdateCurrentSpecContent(string newContent)
     {
         CurrentSpecContent = newContent;

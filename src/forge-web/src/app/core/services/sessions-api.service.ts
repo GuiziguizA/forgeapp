@@ -31,4 +31,9 @@ export class SessionsApiService {
   archive(id: number): Observable<Session> {
     return this.http.patch<Session>(`${this.base}/api/sessions/${id}/archive`, null);
   }
+
+  /** Dévalide une session (Validated/Archived → Draft) pour reprendre le travail. */
+  revertToDraft(id: number): Observable<Session> {
+    return this.http.patch<Session>(`${this.base}/api/sessions/${id}/revert-to-draft`, null);
+  }
 }

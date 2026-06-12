@@ -82,11 +82,11 @@ Si l'utilisateur édite la textarea spec pendant qu'une proposition Claude est e
 
 **Pattern** : optimistic concurrency. 1 colonne `BaseSpecHash` sur la table des propositions + 1 check au accept.
 
-### D3 — Affichage du diff : **inline dans le chat** (réponse à Q3 initiale)
+### D3 — Affichage du diff : **revue inline par changement dans le panneau Spécification** (révisé — voir ADR-018)
 
-Le diff apparaît comme un **type spécial de message assistant** dans la conversation, avec ses 3 boutons (Accept / Reject / Edit). Si très long, scrollable comme tout message long.
+> **Révision (ADR-018)** : l'affichage initialement prévu « inline dans le chat » a évolué. Le diff s'affiche désormais **dans le panneau Spécification**, sous forme de **revue inline par changement** : la spec courante est rendue par sections, chaque changement proposé apparaît à sa place — **encadré vert = ajout**, **encadré rouge = suppression**, une **modification** étant décomposée en rouge (ancien) + vert (nouveau). Chaque changement se traite individuellement (**Garder / Supprimer**, + Éditer pour le texte ajouté) ; il n'y a pas de bouton global. Quand tous les changements sont tranchés, le commit part automatiquement (accept du sous-ensemble gardé, ou reject si rien n'est gardé). Le chat affiche une bannière renvoyant vers le panneau. La cohabitation frappe libre + suggestions (vrai Google Docs) est reportée en V2.
 
-**Justification** : la conversation EST le pilote. Sortir le diff de la conversation crée un split d'attention. Panneau latéral et modal sont reportés en V2.
+*(Historique)* Décision initiale : le diff apparaissait comme un type spécial de message assistant dans la conversation, avec 3 boutons (Accept / Reject / Edit). Justification d'alors : la conversation EST le pilote.
 
 ### D4 — Multi-sections par diff **autorisé** (réponse à Q4 initiale)
 

@@ -39,6 +39,92 @@ public class SpecOperationApplier
         return RecomposeMardkown(workingBlocks);
     }
 
+    /// <summary>
+    /// Calcule, pour chaque opération, un hunk de diff (avant/après + catégorie) destiné à
+    /// l'affichage merge-request dans le panneau Spécification. Tolérant : si une cible n'existe
+    /// pas, le hunk est produit en mode dégradé (BeforeText null) sans lever d'exception —
+    /// l'erreur réelle reste gérée à l'application (accept).
+    /// </summary>
+    public List<SpecDiffHunkDto> ComputeHunks(string currentMarkdown, SpecOperationsDto ops)
+    {
+        var blocks = ParseBlocks(currentMarkdown.Replace("\r\n", "\n"));
+        var hunks = new List<SpecDiffHunkDto>();
+
+        for (var i = 0; i < ops.Operations.Count; i++)
+        {
+            var op = ops.Operations[i];
+            hunks.Add(BuildHunk(blocks, i, op));
+        }
+
+        return hunks;
+    }
+
+    private static SpecDiffHunkDto BuildHunk(List<MarkdownBlock> blocks, int index, SpecOperationDto op)
+    {
+        switch (op.Op)
+        {
+            case "add_section":
+                return new SpecDiffHunkDto(index, op.Op, "add", op.Name ?? "?", op.Name, null, op.Content, true);
+
+            case "append_to_section":
+                return new SpecDiffHunkDto(index, op.Op, "add", op.Name ?? "?", op.Name, null, op.Content, true);
+
+            case "replace_section":
+                return new SpecDiffHunkDto(
+                    index, op.Op, "modify", op.Name ?? "?", op.Name,
+                    GetSectionBody(blocks, op.Name), op.Content, true);
+
+            case "update_item":
+            {
+                var label = $"{op.Id} — {op.Section}";
+                return new SpecDiffHunkDto(
+                    index, op.Op, "modify", label, op.Section,
+                    GetItemLine(blocks, op.Section, op.Id), op.Content, true);
+            }
+
+            case "delete_item":
+            {
+                var label = $"{op.Id} — {op.Section}";
+                return new SpecDiffHunkDto(
+                    index, op.Op, "delete", label, op.Section,
+                    GetItemLine(blocks, op.Section, op.Id), null, false);
+            }
+
+            default:
+                return new SpecDiffHunkDto(index, op.Op, "modify", op.Op, op.Name ?? op.Section, null, op.Content, false);
+        }
+    }
+
+    /// <summary>Corps d'une section (lignes après le header `## Name`), ou null si introuvable.</summary>
+    private static string? GetSectionBody(List<MarkdownBlock> blocks, string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        var block = blocks.FirstOrDefault(b => b.Type == MarkdownBlockType.Section && b.Name == name);
+        if (block == null || block.Lines.Count <= 1) return block == null ? null : string.Empty;
+        return string.Join("\n", block.Lines.Skip(1)).Trim('\n');
+    }
+
+    /// <summary>Ligne courante d'un item (RG/CA/H/Q) dans une section, ou null si introuvable.</summary>
+    private static string? GetItemLine(List<MarkdownBlock> blocks, string? section, string? id)
+    {
+        if (string.IsNullOrWhiteSpace(section) || string.IsNullOrWhiteSpace(id)) return null;
+        var block = blocks.FirstOrDefault(b => b.Type == MarkdownBlockType.Section && b.Name == section);
+        if (block == null) return null;
+
+        var match = Regex.Match(id, @"^(RG|CA|H|Q)(\d+)$");
+        if (!match.Success) return null;
+        var prefix = match.Groups[1].Value;
+        var number = match.Groups[2].Value;
+
+        foreach (var line in block.Lines)
+        {
+            var lineMatch = ItemPattern.Match(line);
+            if (lineMatch.Success && lineMatch.Groups[1].Value == prefix && lineMatch.Groups[2].Value == number)
+                return line;
+        }
+        return null;
+    }
+
     private static List<MarkdownBlock> ParseBlocks(string content)
     {
         var blocks = new List<MarkdownBlock>();

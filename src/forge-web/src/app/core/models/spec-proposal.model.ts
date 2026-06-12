@@ -23,3 +23,26 @@ export interface ApplySpecProposalResult {
   proposalId: number;
   newSpecContent: string;
 }
+
+export type SpecDiffChangeType = 'add' | 'delete' | 'modify';
+
+/** Un changement unitaire d'une proposition, rendu façon merge-request. */
+export interface SpecDiffHunk {
+  opIndex: number;
+  op: string;
+  changeType: SpecDiffChangeType;
+  label: string;
+  sectionName: string | null;
+  beforeText: string | null;
+  afterText: string | null;
+  editable: boolean;
+}
+
+/** Diff complet d'une proposition contre la spec courante. */
+export interface SpecProposalDiff {
+  proposalId: number;
+  baseSpecContent: string;
+  baseSpecHash: string;
+  hashMatchesCurrent: boolean;
+  hunks: SpecDiffHunk[];
+}

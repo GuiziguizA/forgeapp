@@ -62,7 +62,7 @@ public class ApplySpecProposalCommandHandler : IRequestHandler<ApplySpecProposal
         SpecOperationsDto ops;
         try
         {
-            ops = ParseOperations(opsJson);
+            ops = SpecOperationsParser.Parse(opsJson);
         }
         catch (JsonException ex)
         {
@@ -82,32 +82,5 @@ public class ApplySpecProposalCommandHandler : IRequestHandler<ApplySpecProposal
         await _proposals.UpdateAsync(proposal, ct);
 
         return new ApplySpecProposalResultDto(proposal.Id, newContent);
-    }
-
-    private static SpecOperationsDto ParseOperations(string opsJson)
-    {
-        // Accepte soit le JSON complet { "operations": [...] } soit le tableau seul [...]
-        var trimmed = opsJson.Trim();
-
-        if (trimmed.StartsWith("["))
-        {
-            var ops = JsonSerializer.Deserialize<List<SpecOperationDto>>(trimmed,
-                new JsonSerializerOptions(JsonSerializerDefaults.Web))
-                ?? throw new JsonException("Operations array deserialized to null.");
-            return new SpecOperationsDto(ops);
-        }
-
-        // JSON complet — peut contenir baseSpecHash et operations
-        using var doc = JsonDocument.Parse(trimmed);
-        if (doc.RootElement.TryGetProperty("operations", out var opsElement))
-        {
-            var ops = JsonSerializer.Deserialize<List<SpecOperationDto>>(
-                opsElement.GetRawText(),
-                new JsonSerializerOptions(JsonSerializerDefaults.Web))
-                ?? throw new JsonException("'operations' property deserialized to null.");
-            return new SpecOperationsDto(ops);
-        }
-
-        throw new JsonException("JSON does not contain an 'operations' property.");
     }
 }

@@ -1,1 +1,65 @@
-<router-outlet />
+<div class="flex h-screen overflow-hidden bg-background text-on-surface font-body-md text-body-md">
+  <!-- Sidebar globale (240px) -->
+  <aside class="flex flex-col h-full w-[240px] shrink-0 py-md px-sm bg-surface-container-low border-r border-outline-variant/30 z-20">
+    <!-- Logo -->
+    <div class="mb-xl px-md pt-sm flex items-center gap-sm">
+      <div class="w-8 h-8 bg-primary rounded-sm flex items-center justify-center text-on-primary shrink-0">
+        <span class="material-symbols-outlined symbol-fill">terminal</span>
+      </div>
+      <div>
+        <h1 class="font-headline-sm text-headline-sm font-bold text-on-surface leading-none">Forge</h1>
+        <p class="text-[10px] text-on-surface-variant font-label-caps tracking-widest opacity-70 mt-0.5">
+          PRODUCT SPEC PIPELINE
+        </p>
+      </div>
+    </div>
+
+    <!-- Navigation (filtres pilotés par query param `status`) -->
+    <nav class="flex-1 space-y-1">
+      <a
+        routerLink="/sessions"
+        routerLinkActive="bg-primary-container/20 !text-primary !border-primary"
+        [routerLinkActiveOptions]="navMatch"
+        class="flex items-center gap-md px-md py-sm border-l-2 border-transparent text-on-surface-variant hover:bg-surface-container-high transition-colors"
+      >
+        <span class="material-symbols-outlined">list_alt</span>
+        All Sessions
+      </a>
+      <a
+        routerLink="/sessions"
+        [queryParams]="{ status: 'Draft' }"
+        routerLinkActive="bg-primary-container/20 !text-primary !border-primary"
+        [routerLinkActiveOptions]="navMatch"
+        class="flex items-center gap-md px-md py-sm border-l-2 border-transparent text-on-surface-variant hover:bg-surface-container-high transition-colors"
+      >
+        <span class="material-symbols-outlined">edit_note</span>
+        Drafts
+      </a>
+      <a
+        routerLink="/sessions"
+        [queryParams]="{ status: 'Validated' }"
+        routerLinkActive="bg-primary-container/20 !text-primary !border-primary"
+        [routerLinkActiveOptions]="navMatch"
+        class="flex items-center gap-md px-md py-sm border-l-2 border-transparent text-on-surface-variant hover:bg-surface-container-high transition-colors"
+      >
+        <span class="material-symbols-outlined">verified</span>
+        Validated
+      </a>
+      <a
+        routerLink="/sessions"
+        [queryParams]="{ status: 'Archived' }"
+        routerLinkActive="bg-primary-container/20 !text-primary !border-primary"
+        [routerLinkActiveOptions]="navMatch"
+        class="flex items-center gap-md px-md py-sm border-l-2 border-transparent text-on-surface-variant hover:bg-surface-container-high transition-colors"
+      >
+        <span class="material-symbols-outlined">archive</span>
+        Archived
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Zone de contenu (chaque vue routée gère sa propre top bar) -->
+  <main class="flex-1 min-w-0 h-full overflow-hidden bg-background">
+    <router-outlet />
+  </main>
+</div>

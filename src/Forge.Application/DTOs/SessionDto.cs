@@ -7,4 +7,5 @@ public record SessionDto(
     string? JiraProjectKey,
     string? InitialContext,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string? CurrentSpecContent = null);

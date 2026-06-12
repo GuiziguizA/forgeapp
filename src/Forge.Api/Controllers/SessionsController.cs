@@ -78,6 +78,22 @@ public class SessionsController : ControllerBase
         catch (DomainException ex) { return UnprocessableEntity(new { error = ex.Message }); }
     }
 
+    // Dévalidation : Validated/Archived → Draft (rouvrir pour continuer à travailler)
+    [HttpPatch("{id:int}/revert-to-draft")]
+    [ProducesResponseType(typeof(SessionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> RevertToDraft(int id, CancellationToken ct)
+    {
+        try
+        {
+            var result = await _mediator.Send(new RevertSessionToDraftCommand(id), ct);
+            return Ok(result);
+        }
+        catch (NotFoundException ex) { return NotFound(new { error = ex.Message }); }
+        catch (DomainException ex) { return UnprocessableEntity(new { error = ex.Message }); }
+    }
+
     // CA7
     [HttpPatch("{id:int}/archive")]
     [ProducesResponseType(typeof(SessionDto), StatusCodes.Status200OK)]

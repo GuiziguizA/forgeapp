@@ -28,7 +28,8 @@ public class SaveSpecVersionCommandHandler : IRequestHandler<SaveSpecVersionComm
         var specVersion = SpecVersion.Create(request.SessionId, nextVersion, request.Content);
         await _specVersions.AddAsync(specVersion, ct);
 
-        session.Touch();
+        // La version sauvegardée devient aussi le contenu courant (cohérence avec l'affichage).
+        session.UpdateCurrentSpecContent(request.Content);
         await _sessions.UpdateAsync(session, ct);
 
         return new SpecVersionDto(specVersion.Id, specVersion.SessionId,

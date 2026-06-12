@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { of } from 'rxjs';
 
 import { SessionsListComponent } from './sessions-list.component';
@@ -13,6 +13,7 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     title: 'Test',
     status: 'Draft',
     jiraProjectKey: null,
+    currentSpecContent: null,
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
     ...overrides,
@@ -40,6 +41,7 @@ describe('SessionsListComponent', () => {
       providers: [
         { provide: SessionsApiService, useValue: sessionsApi },
         { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
       ],
     }).compileComponents();
 

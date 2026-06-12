@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../tokens';
-import { ApplySpecProposalResult, SpecProposal } from '../models/spec-proposal.model';
+import { ApplySpecProposalResult, SpecProposal, SpecProposalDiff } from '../models/spec-proposal.model';
 
 @Injectable({ providedIn: 'root' })
 export class SpecProposalsApiService {
@@ -24,6 +24,12 @@ export class SpecProposalsApiService {
     return this.http.post<void>(
       `${this.base}/api/sessions/${sessionId}/spec-proposals/${proposalId}/reject`,
       null,
+    );
+  }
+
+  diff(sessionId: number, proposalId: number): Observable<SpecProposalDiff> {
+    return this.http.get<SpecProposalDiff>(
+      `${this.base}/api/sessions/${sessionId}/spec-proposals/${proposalId}/diff`,
     );
   }
 }

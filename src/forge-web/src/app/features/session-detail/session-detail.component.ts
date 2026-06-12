@@ -18,169 +18,308 @@ import { Session } from '../../core/models/session.model';
 import { Message } from '../../core/models/message.model';
 import { SpecVersion } from '../../core/models/spec-version.model';
 import { JiraExportResult } from '../../core/models/jira-export-result.model';
-import { ProposalEvent } from '../../core/models/spec-proposal.model';
-import { SpecProposalCardComponent } from './spec-proposal-card.component';
+import { ProposalEvent, SpecProposalDiff } from '../../core/models/spec-proposal.model';
+import { SpecDiffReviewComponent } from './spec-diff-review.component';
+import { MarkdownViewComponent } from '../../shared/markdown-view.component';
 
 @Component({
   selector: 'app-session-detail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DatePipe, SpecProposalCardComponent],
+  imports: [FormsModule, DatePipe, SpecDiffReviewComponent, MarkdownViewComponent],
+  host: { class: 'flex flex-col h-full overflow-hidden' },
   template: `
-    <div style="padding: 1rem; font-family: sans-serif; max-width: 900px;">
-      <a (click)="router.navigate(['/sessions'])" style="cursor:pointer; color:#0070c0;">← Retour</a>
-
-      @if (loading()) {
-        <p>Chargement…</p>
-      } @else if (loadError()) {
-        <p style="color: red;">{{ loadError() }}</p>
-      } @else if (session()) {
-        <!-- Header -->
-        <div style="display:flex; align-items:center; gap:1rem; margin: 0.75rem 0;">
-          <h1 style="margin:0;">{{ session()!.title }}</h1>
+    @if (loading()) {
+      <div class="flex-1 flex items-center justify-center text-on-surface-variant font-body-md text-body-md">
+        Chargement…
+      </div>
+    } @else if (loadError()) {
+      <div class="flex-1 flex flex-col items-center justify-center gap-md">
+        <p class="text-error font-body-md text-body-md">{{ loadError() }}</p>
+        <button
+          (click)="router.navigate(['/sessions'])"
+          class="px-md h-9 border border-outline-variant/50 hover:bg-surface-container-high text-on-surface rounded-lg font-body-md text-body-md transition-colors"
+        >
+          ← Retour aux sessions
+        </button>
+      </div>
+    } @else if (session()) {
+      <!-- Top bar -->
+      <header
+        class="h-16 shrink-0 flex items-center justify-between px-lg border-b border-outline-variant/30 bg-surface/70 backdrop-blur-xl"
+      >
+        <div class="flex items-center gap-md min-w-0">
+          <button
+            (click)="router.navigate(['/sessions'])"
+            class="text-on-surface-variant hover:text-on-surface transition-colors shrink-0"
+            title="Retour aux sessions"
+          >
+            <span class="material-symbols-outlined">arrow_back</span>
+          </button>
+          <h2 class="font-headline-sm text-headline-sm font-semibold text-on-surface truncate">
+            {{ session()!.title }}
+          </h2>
           <span
-            style="padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.85rem;"
-            [style.background]="statusColor(session()!.status)"
-          >{{ session()!.status }}</span>
+            class="px-sm py-[2px] rounded-sm font-status-badge text-status-badge uppercase tracking-wider shrink-0"
+            [class]="statusBadgeClass(session()!.status)"
+            >{{ session()!.status }}</span
+          >
+          <button
+            (click)="router.navigate(['/sessions', session()!.id, 'versions'])"
+            class="shrink-0 flex items-center gap-xs text-on-surface-variant hover:text-on-surface transition-colors font-code-md text-code-md"
+            title="Voir l'historique des versions"
+          >
+            <span class="material-symbols-outlined text-[16px]">history</span>
+            v{{ latestVersion() }} ({{ specVersions().length }})
+          </button>
         </div>
 
-        <!-- Actions de transition -->
-        <div style="display:flex; gap:0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div class="flex items-center gap-sm shrink-0">
+          @if (saveSpecOk()) {
+            <span class="text-emerald-400 font-body-md text-body-md flex items-center gap-xs">
+              <span class="material-symbols-outlined text-[18px]">check_circle</span> Version sauvegardée
+            </span>
+          }
+          @if (saveSpecError()) {
+            <span class="text-error font-body-md text-body-md">{{ saveSpecError() }}</span>
+          }
+          <button
+            (click)="saveSpec()"
+            [disabled]="saveSpecLoading() || activeProposal() !== null"
+            class="px-md h-9 border border-outline-variant/50 hover:bg-surface-container-high text-on-surface font-body-md text-body-md rounded-lg transition-colors flex items-center gap-xs disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            <span class="material-symbols-outlined text-[18px]">save</span>
+            {{ saveSpecLoading() ? 'Sauvegarde…' : 'Sauvegarder' }}
+          </button>
+
           @if (session()!.status === 'Draft') {
-            <button (click)="validate()" [disabled]="actionLoading()">Valider la session</button>
+            <button
+              (click)="validate()"
+              [disabled]="actionLoading()"
+              class="px-md h-9 bg-primary text-on-primary-fixed hover:opacity-90 font-body-md text-body-md font-bold rounded-lg transition-opacity flex items-center gap-xs disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <span class="material-symbols-outlined text-[18px]">verified</span>
+              Valider
+            </button>
+          }
+          @if (session()!.status !== 'Draft') {
+            <button
+              (click)="revertToDraft()"
+              [disabled]="actionLoading()"
+              class="px-md h-9 border border-outline-variant/50 hover:bg-surface-container-high text-on-surface font-body-md text-body-md rounded-lg transition-colors flex items-center gap-xs disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Repasser la session en brouillon pour continuer à travailler"
+            >
+              <span class="material-symbols-outlined text-[18px]">undo</span>
+              Dévalider
+            </button>
           }
           @if (session()!.status === 'Validated') {
-            <button (click)="archive()" [disabled]="actionLoading()">Archiver</button>
-          }
-          <button (click)="router.navigate(['/sessions', session()!.id, 'versions'])">
-            Voir les versions ({{ specVersions().length }})
-          </button>
-          @if (actionError()) {
-            <span style="color:red; align-self:center;">{{ actionError() }}</span>
-          }
-        </div>
-
-        <!-- Export Jira -->
-        @if (session()!.status === 'Validated') {
-          <div style="margin-bottom: 1rem; display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
-            <strong>Export Jira :</strong>
-            <input
-              type="text"
-              placeholder="Clé projet (ex: PROJ)"
-              [(ngModel)]="jiraProjectKey"
-              style="padding: 0.3rem 0.5rem; min-width: 150px;"
-            />
-            <button (click)="exportJira()" [disabled]="!jiraProjectKey.trim() || exportLoading()">
-              {{ exportLoading() ? 'Export…' : 'Exporter vers Jira' }}
+            <button
+              (click)="archive()"
+              [disabled]="actionLoading()"
+              class="px-md h-9 border border-outline-variant/50 hover:bg-surface-container-high text-on-surface font-body-md text-body-md rounded-lg transition-colors flex items-center gap-xs disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <span class="material-symbols-outlined text-[18px]">archive</span>
+              Archiver
             </button>
-            @if (exportError()) {
-              <span style="color:red;">{{ exportError() }}</span>
-            }
-            @if (exportResult()) {
-              <span style="color:green;">
-                Epic : {{ exportResult()!.epicKey }} —
-                {{ exportResult()!.created }} créées, {{ exportResult()!.updated }} mises à jour
-                ({{ exportResult()!.taskKeys.length }} tasks)
-              </span>
-            }
-          </div>
-        }
-
-        <hr style="margin: 1rem 0;" />
-
-        <!-- Conversation -->
-        <h2>Conversation</h2>
-        <div style="border: 1px solid #ddd; border-radius: 4px; padding: 0.75rem; min-height: 100px; max-height: 400px; overflow-y: auto; margin-bottom: 0.5rem;">
-          @for (msg of messages(); track msg.id) {
-            <div style="margin-bottom: 0.75rem;">
-              <div style="font-size: 0.8rem; color: #888; display:flex; gap:0.5rem; align-items:center;">
-                <span>{{ msg.role }} · {{ msg.createdAt | date: 'dd/MM HH:mm' }}</span>
-                @if (msg.role === 'Assistant') {
-                  <button
-                    type="button"
-                    (click)="copyToSpec(msg.content, 'replace')"
-                    style="font-size:0.75rem; padding:0.1rem 0.4rem; cursor:pointer;"
-                    title="Remplace le contenu actuel de la spec par ce message"
-                  >→ Spec (remplacer)</button>
-                  <button
-                    type="button"
-                    (click)="copyToSpec(msg.content, 'append')"
-                    style="font-size:0.75rem; padding:0.1rem 0.4rem; cursor:pointer;"
-                    title="Ajoute ce message à la fin de la spec actuelle"
-                  >→ Spec (ajouter)</button>
-                  @if (lastCopiedMessageId() === msg.id) {
-                    <span style="color:green; font-size:0.75rem;">copié ✓</span>
-                  }
-                }
-              </div>
-              <div [style.color]="msg.role === 'User' ? '#000' : '#0050a0'"
-                   style="white-space: pre-wrap;">{{ msg.content }}</div>
-            </div>
           }
-          @if (streamTokens().length > 0 && !activeProposal()) {
-            <div style="margin-bottom: 0.75rem;">
-              <div style="font-size: 0.8rem; color: #888;">Assistant · en cours…</div>
-              <div style="color: #0050a0; white-space: pre-wrap;">{{ streamTokens().join('') }}</div>
-            </div>
-          }
-          @if (activeProposal()) {
-            <app-spec-proposal-card
-              [proposal]="activeProposal()!"
-              [processing]="proposalProcessing()"
-              [errorMsg]="proposalError()"
-              (accept)="acceptProposal($event)"
-              (reject)="rejectProposal()"
-            />
-          }
-          @if (messages().length === 0 && streamTokens().length === 0 && !activeProposal()) {
-            <p style="color: #aaa;">Aucun message.</p>
+          @if (actionError()) {
+            <span class="text-error font-body-md text-body-md">{{ actionError() }}</span>
           }
         </div>
+      </header>
 
-        <!-- Envoi message -->
-        <div style="display:flex; gap:0.5rem; margin-bottom: 1.5rem;">
-          <textarea
-            [(ngModel)]="messageContent"
-            [disabled]="session()!.status !== 'Draft' || sendLoading()"
-            rows="3"
-            style="flex:1; padding: 0.4rem; resize: vertical;"
-            placeholder="Votre message…"
-          ></textarea>
+      <!-- Barre Export Jira (statut Validated uniquement) -->
+      @if (session()!.status === 'Validated') {
+        <div
+          class="shrink-0 flex items-center gap-sm px-lg py-sm border-b border-outline-variant/30 bg-surface-container-low/50 flex-wrap"
+        >
+          <span class="font-label-caps text-label-caps text-on-surface-variant">EXPORT JIRA</span>
+          <input
+            type="text"
+            placeholder="Clé projet (ex: PROJ)"
+            [(ngModel)]="jiraProjectKey"
+            class="bg-surface-container-lowest/50 border border-outline-variant/30 rounded-lg px-md h-8 w-48 font-code-md text-code-md text-on-surface placeholder-on-surface-variant/40 focus:outline-none focus:border-primary/50 transition-all"
+          />
           <button
-            (click)="sendMessage()"
-            [disabled]="!messageContent.trim() || session()!.status !== 'Draft' || sendLoading()"
-            style="align-self: flex-end;"
+            (click)="exportJira()"
+            [disabled]="!jiraProjectKey.trim() || exportLoading()"
+            class="px-md h-8 bg-secondary-container text-on-secondary-container font-body-md text-body-md rounded-lg hover:opacity-90 transition-opacity flex items-center gap-xs disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {{ sendLoading() ? 'Envoi…' : 'Envoyer' }}
+            <span class="material-symbols-outlined text-[16px]">share</span>
+            {{ exportLoading() ? 'Export…' : 'Exporter vers Jira' }}
           </button>
-        </div>
-        @if (sendError()) {
-          <p style="color:red;">{{ sendError() }}</p>
-        }
-
-        <hr style="margin: 1rem 0;" />
-
-        <!-- Spec -->
-        <h2>Spécification</h2>
-        <textarea
-          [(ngModel)]="specContent"
-          rows="12"
-          style="width: 100%; padding: 0.4rem; font-family: monospace; font-size: 0.9rem; resize: vertical;"
-          placeholder="Contenu de la spécification…"
-        ></textarea>
-        <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; align-items: center;">
-          <button (click)="saveSpec()" [disabled]="saveSpecLoading()">
-            {{ saveSpecLoading() ? 'Sauvegarde…' : 'Sauvegarder la spec' }}
-          </button>
-          @if (saveSpecError()) {
-            <span style="color:red;">{{ saveSpecError() }}</span>
+          @if (exportError()) {
+            <span class="text-error font-body-md text-body-md">{{ exportError() }}</span>
           }
-          @if (saveSpecOk()) {
-            <span style="color:green;">Version sauvegardée.</span>
+          @if (exportResult()) {
+            <span class="text-emerald-400 font-body-md text-body-md">
+              Epic {{ exportResult()!.epicKey }} — {{ exportResult()!.created }} créées,
+              {{ exportResult()!.updated }} maj ({{ exportResult()!.taskKeys.length }} tasks)
+            </span>
           }
         </div>
       }
-    </div>
+
+      <!-- Split chat / spec -->
+      <div class="flex-1 flex overflow-hidden">
+        <!-- Panneau gauche : conversation (40%) -->
+        <section class="w-2/5 shrink-0 border-r border-outline-variant/30 flex flex-col h-full bg-surface-container-lowest">
+          <div class="flex-1 overflow-y-auto custom-scrollbar p-md space-y-lg">
+            @for (msg of messages(); track msg.id) {
+              @if (msg.role === 'User') {
+                <!-- Message utilisateur -->
+                <div class="flex gap-md justify-end">
+                  <div class="flex flex-col items-end gap-xs max-w-[85%]">
+                    <div class="flex items-baseline gap-sm flex-row-reverse">
+                      <span class="font-label-caps text-label-caps text-on-surface-variant">USER</span>
+                      <span class="text-[10px] text-on-surface-variant/50">{{ msg.createdAt | date: 'dd/MM HH:mm' }}</span>
+                    </div>
+                    <div class="bg-surface-container-high p-md rounded-xl text-on-surface font-body-md text-body-md leading-relaxed whitespace-pre-wrap">{{ msg.content }}</div>
+                  </div>
+                  <div class="w-8 h-8 rounded-sm bg-outline-variant/30 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-on-surface-variant text-[20px]">person</span>
+                  </div>
+                </div>
+              } @else {
+                <!-- Message assistant -->
+                <div class="flex gap-md">
+                  <div class="w-8 h-8 rounded-sm bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined symbol-fill text-primary text-[20px]">smart_toy</span>
+                  </div>
+                  <div class="space-y-xs min-w-0 flex-1">
+                    <div class="flex items-center gap-sm flex-wrap">
+                      <span class="font-label-caps text-label-caps text-primary">ASSISTANT</span>
+                      <span class="text-[10px] text-on-surface-variant/50">{{ msg.createdAt | date: 'dd/MM HH:mm' }}</span>
+                    </div>
+                    <div class="bg-surface-container-low border border-outline-variant/20 p-md rounded-xl text-on-surface font-body-md text-body-md leading-relaxed whitespace-pre-wrap">{{ msg.content }}</div>
+                  </div>
+                </div>
+              }
+            }
+
+            @if (streamTokens().length > 0 && !activeProposal()) {
+              <!-- Réponse assistant en cours de streaming -->
+              <div class="flex gap-md">
+                <div class="w-8 h-8 rounded-sm bg-primary/20 border border-primary/30 flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined symbol-fill text-primary text-[20px]">smart_toy</span>
+                </div>
+                <div class="space-y-xs flex-1 min-w-0">
+                  <div class="flex items-baseline gap-sm">
+                    <span class="font-label-caps text-label-caps text-primary">ASSISTANT</span>
+                    <span class="text-[10px] text-on-surface-variant/50">en cours…</span>
+                  </div>
+                  <div class="bg-surface-container-low border-l-2 border-primary p-md rounded-r-xl rounded-bl-xl text-on-surface font-body-md text-body-md leading-relaxed whitespace-pre-wrap">{{ streamTokens().join('') }}<div class="mt-sm flex gap-1 streaming-dots"><span class="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span><span class="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span><span class="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span></div></div>
+                </div>
+              </div>
+            }
+
+            @if (activeProposal()) {
+              <div class="border border-dashed border-primary/40 rounded-xl p-md bg-primary/5 text-primary font-body-md text-body-md flex items-start gap-sm">
+                <span class="material-symbols-outlined text-[20px]">rate_review</span>
+                <span>Proposition reçue — gardez ou supprimez chaque changement dans le panneau <strong>Spécification</strong> (vert = ajout, rouge = suppression).</span>
+              </div>
+            }
+
+            @if (messages().length === 0 && streamTokens().length === 0 && !activeProposal()) {
+              <div class="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/50 gap-sm">
+                <span class="material-symbols-outlined text-4xl">forum</span>
+                <p class="font-body-md text-body-md">Aucun message. Démarrez la conversation ci-dessous.</p>
+              </div>
+            }
+          </div>
+
+          <!-- Saisie de message -->
+          <div class="p-md border-t border-outline-variant/30 bg-surface-container-lowest">
+            <div class="relative">
+              <textarea
+                [(ngModel)]="messageContent"
+                [disabled]="session()!.status !== 'Draft' || sendLoading()"
+                rows="3"
+                class="w-full bg-surface-container-low border border-outline-variant/30 rounded-xl p-md pr-28 text-on-surface font-body-md text-body-md placeholder-on-surface-variant/30 focus:outline-none focus:border-primary/50 transition-all resize-none disabled:opacity-50"
+                placeholder="Votre message… (ex: « Ajoute une section rate limiting »)"
+              ></textarea>
+              <button
+                (click)="sendMessage()"
+                [disabled]="!messageContent.trim() || session()!.status !== 'Draft' || sendLoading()"
+                class="absolute bottom-md right-md px-md h-9 bg-primary text-on-primary-fixed font-body-md text-body-md font-bold rounded-lg hover:bg-primary-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              >{{ sendLoading() ? 'Envoi…' : 'Envoyer' }}</button>
+            </div>
+            @if (sendError()) {
+              <p class="text-error font-body-md text-body-md mt-sm">{{ sendError() }}</p>
+            }
+            @if (session()!.status !== 'Draft') {
+              <p class="text-on-surface-variant/50 font-body-md text-body-md mt-sm">
+                La conversation est en lecture seule (session {{ session()!.status }}).
+              </p>
+            }
+          </div>
+        </section>
+
+        <!-- Panneau droit : spécification (60%) -->
+        <section class="flex-1 min-w-0 flex flex-col h-full bg-background">
+          <div class="h-10 shrink-0 border-b border-outline-variant/30 flex items-center px-md gap-md bg-surface-container-low/50">
+            <span class="text-[11px] font-label-caps text-on-surface-variant font-bold tracking-widest">SPEC.MD</span>
+            <div class="h-4 w-px bg-outline-variant/30"></div>
+            <div class="flex items-center gap-sm" title="Version de la spec sur laquelle vous travaillez">
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant/50">history</span>
+              <span
+                class="text-[11px] font-code-md px-xs py-[1px] rounded"
+                [class]="workingOnSavedVersion()
+                  ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
+                  : 'text-amber-300 bg-amber-400/10 border border-amber-400/20'"
+                >{{ workingVersionLabel() }}</span
+              >
+            </div>
+            @if (!activeProposal()) {
+              <div class="ml-auto flex items-center rounded-lg border border-outline-variant/30 overflow-hidden">
+                <button
+                  type="button"
+                  (click)="specEditing.set(false)"
+                  class="px-sm h-6 text-[11px] font-label-caps transition-colors"
+                  [class]="!specEditing() ? 'bg-surface-container-high text-on-surface' : 'text-on-surface-variant/60 hover:text-on-surface'"
+                >Aperçu</button>
+                <button
+                  type="button"
+                  (click)="specEditing.set(true)"
+                  class="px-sm h-6 text-[11px] font-label-caps transition-colors border-l border-outline-variant/30"
+                  [class]="specEditing() ? 'bg-surface-container-high text-on-surface' : 'text-on-surface-variant/60 hover:text-on-surface'"
+                >Éditer</button>
+              </div>
+            }
+          </div>
+
+          <div class="flex-1 overflow-y-auto custom-scrollbar p-md">
+            @if (activeProposal() && activeDiff()) {
+              <!-- Mode revue merge-request -->
+              <app-spec-diff-review
+                [diff]="activeDiff()!"
+                [operationsJson]="activeProposal()!.operationsJson"
+                [processing]="proposalProcessing()"
+                [errorMsg]="proposalError()"
+                (accept)="acceptProposal($event)"
+                (reject)="rejectProposal()"
+              />
+            } @else if (activeProposal() && !activeDiff()) {
+              <p class="text-on-surface-variant font-body-md text-body-md">Calcul du diff…</p>
+            } @else if (specEditing()) {
+              <textarea
+                [(ngModel)]="specContent"
+                class="w-full h-full min-h-[400px] bg-surface-container-lowest border border-outline-variant/20 rounded-lg p-md text-on-surface font-code-md text-code-md placeholder-on-surface-variant/30 focus:outline-none focus:border-primary/40 transition-all resize-none custom-scrollbar"
+                placeholder="Contenu de la spécification… (Markdown)"
+              ></textarea>
+            } @else if (specContent.trim()) {
+              <app-markdown-view [content]="specContent" />
+            } @else {
+              <div class="h-full flex flex-col items-center justify-center text-center text-on-surface-variant/50 gap-sm">
+                <span class="material-symbols-outlined text-4xl">description</span>
+                <p class="font-body-md text-body-md">Spec vide. Demandez une première section dans le chat.</p>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+    }
   `,
 })
 export class SessionDetailComponent implements OnInit, OnDestroy {
@@ -218,9 +357,11 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
   readonly exportError = signal<string | null>(null);
   readonly exportResult = signal<JiraExportResult | null>(null);
 
-  readonly lastCopiedMessageId = signal<number | null>(null);
+  /** false = aperçu Markdown rendu (défaut), true = édition textarea. */
+  readonly specEditing = signal(false);
 
   readonly activeProposal = signal<ProposalEvent | null>(null);
+  readonly activeDiff = signal<SpecProposalDiff | null>(null);
   readonly proposalProcessing = signal(false);
   readonly proposalError = signal<string | null>(null);
 
@@ -242,6 +383,40 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
     this.activeSseStream?.close();
   }
 
+  /** Numéro de la dernière version de spec (0 si aucune). */
+  latestVersion(): number {
+    const versions = this.specVersions();
+    return versions.length > 0 ? Math.max(...versions.map((v) => v.versionNumber)) : 0;
+  }
+
+  /** Version dont le contenu correspond exactement à la spec courante (null si édité/non sauvegardé). */
+  private matchedVersion() {
+    return this.specVersions().find((v) => v.content === this.specContent) ?? null;
+  }
+
+  /** true si la spec courante correspond à une version sauvegardée (sinon brouillon modifié). */
+  workingOnSavedVersion(): boolean {
+    return this.matchedVersion() !== null;
+  }
+
+  /** Libellé de la version de travail : « v3 », « modifié » ou « non sauvegardé ». */
+  workingVersionLabel(): string {
+    const match = this.matchedVersion();
+    if (match) return `v${match.versionNumber}`;
+    return this.specVersions().length > 0 ? 'modifié' : 'non sauvegardé';
+  }
+
+  statusBadgeClass(status: string): string {
+    switch (status) {
+      case 'Validated':
+        return 'border border-emerald-500/30 text-emerald-400 bg-emerald-500/10';
+      case 'Archived':
+        return 'border border-dashed border-outline-variant text-on-surface-variant';
+      default:
+        return 'border border-outline-variant text-on-surface-variant bg-surface-container-highest/20';
+    }
+  }
+
   private loadAll(): void {
     this.loading.set(true);
     this.loadError.set(null);
@@ -253,7 +428,14 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
     };
 
     this.sessionsApi.get(this.sessionId).subscribe({
-      next: (s) => { this.session.set(s); check(); },
+      next: (s) => {
+        this.session.set(s);
+        // Le contenu courant fait foi (reflète les propositions appliquées, même non sauvegardées).
+        if (s.currentSpecContent != null) {
+          this.specContent = s.currentSpecContent;
+        }
+        check();
+      },
       error: () => { this.loadError.set('Session introuvable.'); this.loading.set(false); },
     });
 
@@ -265,8 +447,8 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
     this.specVersionsApi.list(this.sessionId).subscribe({
       next: (versions) => {
         this.specVersions.set(versions);
-        if (versions.length > 0) {
-          // Charge le contenu de la dernière version dans l'éditeur
+        // Repli sur la dernière version sauvegardée seulement si aucun contenu courant.
+        if (!this.specContent.trim() && versions.length > 0) {
           const last = versions.reduce((a, b) => (a.versionNumber > b.versionNumber ? a : b));
           this.specContent = last.content;
         }
@@ -291,6 +473,15 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
     this.sessionsApi.archive(this.sessionId).subscribe({
       next: (s) => { this.session.set(s); this.actionLoading.set(false); },
       error: () => { this.actionError.set('Erreur lors de l\'archivage.'); this.actionLoading.set(false); },
+    });
+  }
+
+  revertToDraft(): void {
+    this.actionLoading.set(true);
+    this.actionError.set(null);
+    this.sessionsApi.revertToDraft(this.sessionId).subscribe({
+      next: (s) => { this.session.set(s); this.actionLoading.set(false); },
+      error: () => { this.actionError.set('Erreur lors de la dévalidation.'); this.actionLoading.set(false); },
     });
   }
 
@@ -336,10 +527,12 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
 
             const proposal = stream.proposal();
             if (proposal) {
-              // ADR-013: event:proposal reçu — afficher la card inline (CA1, CA8)
+              // ADR-013: event:proposal reçu — charger le diff et basculer la spec en mode revue (CA1, CA8)
               this.activeProposal.set(proposal);
+              this.activeDiff.set(null);
               this.proposalError.set(null);
               this.streamTokens.set([]);
+              this.loadProposalDiff(proposal.proposalId);
               // Recharge messages pour persister le payload JSON dans l'historique (CA8)
               this.messagesApi.list(this.sessionId).subscribe({
                 next: (msgs) => this.messages.set(msgs),
@@ -400,6 +593,13 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  private loadProposalDiff(proposalId: number): void {
+    this.proposalsApi.diff(this.sessionId, proposalId).subscribe({
+      next: (diff) => this.activeDiff.set(diff),
+      error: () => this.proposalError.set('Erreur lors du calcul du diff.'),
+    });
+  }
+
   acceptProposal(editedOperationsJson: string | null): void {
     const proposal = this.activeProposal();
     if (!proposal) return;
@@ -411,6 +611,7 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
         // CA2/CA4: la spec est mise à jour avec le diff appliqué (côté backend Session.CurrentSpecContent)
         this.specContent = result.newSpecContent;
         this.activeProposal.set(null);
+        this.activeDiff.set(null);
         this.proposalProcessing.set(false);
       },
       error: (err) => {
@@ -430,6 +631,7 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
     this.proposalsApi.reject(this.sessionId, proposal.proposalId).subscribe({
       next: () => {
         this.activeProposal.set(null);
+        this.activeDiff.set(null);
         this.proposalProcessing.set(false);
       },
       error: (err) => {
@@ -440,29 +642,4 @@ export class SessionDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  copyToSpec(content: string, mode: 'replace' | 'append'): void {
-    if (mode === 'replace' || !this.specContent.trim()) {
-      this.specContent = content;
-    } else {
-      this.specContent = `${this.specContent.trimEnd()}\n\n${content}`;
-    }
-    const msg = this.messages().find((m) => m.content === content && m.role === 'Assistant');
-    if (msg) {
-      this.lastCopiedMessageId.set(msg.id);
-      setTimeout(() => {
-        if (this.lastCopiedMessageId() === msg.id) {
-          this.lastCopiedMessageId.set(null);
-        }
-      }, 2000);
-    }
-  }
-
-  statusColor(status: string): string {
-    switch (status) {
-      case 'Draft': return '#fff3cd';
-      case 'Validated': return '#d4edda';
-      case 'Archived': return '#e2e3e5';
-      default: return '#f8f9fa';
-    }
-  }
 }
