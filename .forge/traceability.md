@@ -32,9 +32,39 @@
 
 **CA15 CONFORME note** : Le test verifie que SaveChangesAsync n est pas appele si le MCP echoue. La garantie de transaction est incomplete : si certains appels MCP reussissent et d autres echouent, les appels MCP deja emis ne sont pas rollbackes (atomicite uniquement cote base, pas cote Jira). Conforme a la spec (la spec ne demande pas de rollback Jira). Invariant documente.
 
+## Matrice SPEC-edition-directe.md (CA1-CA8) -- revue 2026-06-12
+
+| CA  | Description courte | Composant(s) | Test(s) | Statut |
+|-----|--------------------|--------------|---------|--------|
+| CA1 | Message user -> Claude propose un diff visible | ClaudeStreamService.cs + SpecProposal + spec-diff-review.component.ts | ClaudeStreamServiceTests.cs:110 (CA1) | CONFORME |
+| CA2 | Accepter -> SPEC.md mis a jour + confirmation | ApplySpecProposalCommand.cs + session-detail.component.ts:acceptProposal | SpecProposalsEndpointsTests.cs:72 + SpecProposalCommandsTests.cs:52 | CONFORME |
+| CA3 | Rejeter -> SPEC.md inchange + statut Rejected | RejectSpecProposalCommand.cs | SpecProposalCommandsTests.cs:157 + SpecProposalsEndpointsTests.cs:166 | CONFORME |
+| CA4 | Editer le diff avant accept | spec-diff-review.component.ts + ApplySpecProposalCommand (editedOperationsJson) | SpecProposalCommandsTests.cs:106 | CONFORME |
+| CA5 | Message ambigu -> question, pas de diff | ClaudeStreamService.DetectProposal | ClaudeStreamServiceTests.cs:140 | CONFORME |
+| CA6 | Spec frozen -> verrouillage, pas de diff | ApplySpecProposalCommand (422) + textarea disabled | SpecProposalCommandsTests.cs:89 + SpecProposalsEndpointsTests.cs:101 | PARTIEL |
+| CA7 | Rechargement -> conversation + spec restaurees | GetSessionQuery (CurrentSpecContent) + GetSpecProposalDiffQuery | (couvert indirectement, pas de test dedie proposition Pending) | PARTIEL |
+| CA8 | Diff accepte reste visible et trace | SpecProposal Accepted + GET /spec-proposals/{id}/diff | SpecProposalCommandsTests.cs:66 (persistance), re-affichage non teste | PARTIEL |
+
+**CA6 PARTIEL** : la protection backend (422) + UI (input desactive) est en place, mais le critere "Claude indique le verrouillage" n'est ni encode dans le system prompt ni teste (RG7 idem).
+**CA7/CA8 PARTIEL** : mecanismes presents, manque de tests E2E dedies (rechargement avec proposition Pending ; consultation d'un diff Accepted).
+
+## Features livrees hors-spec (a specifier) -- 2026-06-12
+
+| Feature | Composant(s) | Test(s) | Statut |
+|---------|--------------|---------|--------|
+| Devalidation Validated->Draft | Session.ReturnToDraft + RevertSessionToDraftCommand.cs + SessionsController.cs:revert-to-draft | SessionsEndpointsTests.cs:88 + SessionTransitionTests RevertToDraft_WhenValidated | CONFORME |
+| Devalidation Archived->Draft | Session.ReturnToDraft (restreint a Validated, revue 2026-06-12) | SessionTransitionTests RevertToDraft_WhenArchived_ThrowsDomainException | DECIDE : Archived terminal, transition interdite (CONFORME) |
+| Propositions Pending au revert | RevertSessionToDraftCommand.cs (decision documentee inline) | n/a (invariant : contenu fige en Validated + garde BaseSpecHash) | CONFORME (decision tracee) |
+| Charger une version (restore) | RestoreSpecVersionCommand.cs + SpecVersionsController.cs:restore | SpecVersionsEndpointsTests.cs (Draft 200, Validated 422, cross-session 404) | CONFORME |
+| Rendu Markdown spec | markdown-view.component.ts (marked + [innerHTML]) | session-detail/spec-versions specs | CONFORME avec reserve (XSS defense-in-depth : voir audit securite) |
+| Badge "version de travail" | session-detail.component.ts:workingVersionLabel/matchedVersion | session-detail.component.spec.ts:179 | PARTIEL (comparaison sans normalisation CRLF) |
+| Sync CurrentSpecContent au Save | SaveSpecVersionCommand.cs | SpecVersionsEndpointsTests.cs restore (indirect) | CONFORME non trace (pas d'ADR) |
+
 ## Historique des revues
 
 | Date | Revision | Statuts |
 |---|---|---|
 | 2026-06-06 | REVIEW-20260606.md | CA1 PARTIEL, CA9 PARTIEL, CA12 PARTIEL, CA15 PARTIEL. Verdict NO-GO 3 bloquants |
 | 2026-06-08 | REVIEW-20260608.md | CA1-CA15 tous CONFORMES sauf CA9 PARTIEL (derogation documentee). Verdict GO conditionnel |
+| 2026-06-12 | forge:review (edition-directe + lifecycle) | CA1-CA5 CONFORMES, CA6/CA7/CA8 PARTIEL. Features lifecycle livrees mais Archived->Draft non specifie + tests limite manquants. Verdict NO-GO conditionnel |
+| 2026-06-12 | forge:build P2 (correctifs review) | Archived->Draft interdit (terminal) + test ; test IDOR restore cross-session 404 ; decision propositions Pending documentee. Tests : App 46/46, Api ciblé 13/13, front 30/30. P2 leve. Restent P3 (CRLF badge, tests CA7/CA8, defense XSS) + P4 |

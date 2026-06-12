@@ -59,11 +59,12 @@ public class Session
         UpdatedAt = DateTime.UtcNow;
     }
 
-    // Dévalidation : validated/archived → draft (rouvrir une session pour continuer à travailler)
+    // Dévalidation : validated → draft (rouvrir une session validée pour continuer à travailler).
+    // Archived reste terminal (une session archivée ne se rouvre pas).
     public void ReturnToDraft()
     {
-        if (Status == SessionStatus.Draft)
-            throw new DomainException("Session is already in Draft.");
+        if (Status != SessionStatus.Validated)
+            throw new DomainException($"Cannot revert a session in status '{Status}' to Draft.");
         Status = SessionStatus.Draft;
         UpdatedAt = DateTime.UtcNow;
     }

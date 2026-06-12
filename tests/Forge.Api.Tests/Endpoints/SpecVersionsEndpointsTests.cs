@@ -110,4 +110,25 @@ public class SpecVersionsEndpointsTests : IClassFixture<ForgeWebApplicationFacto
 
         restore.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
+
+    // IDOR : restaurer une version appartenant à une AUTRE session → 404 (pas de fuite cross-session)
+    [Fact]
+    public async Task PostRestore_WithVersionFromAnotherSession_Returns404()
+    {
+        // Session A avec une version
+        var aResp = await _client.PostAsJsonAsync("/api/sessions", new { title = "Session A" });
+        var sessionA = await aResp.Content.ReadFromJsonAsync<SessionDto>(JsonOpts);
+        var vResp = await _client.PostAsJsonAsync(
+            $"/api/sessions/{sessionA!.Id}/spec-versions", new { content = "# A" });
+        var vA = await vResp.Content.ReadFromJsonAsync<SpecVersionDto>(JsonOpts);
+
+        // Session B (Draft) tente de restaurer la version de A
+        var bResp = await _client.PostAsJsonAsync("/api/sessions", new { title = "Session B" });
+        var sessionB = await bResp.Content.ReadFromJsonAsync<SessionDto>(JsonOpts);
+
+        var restore = await _client.PostAsync(
+            $"/api/sessions/{sessionB!.Id}/spec-versions/{vA!.Id}/restore", null);
+
+        restore.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }
