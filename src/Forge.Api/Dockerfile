@@ -21,15 +21,27 @@ RUN dotnet publish src/Forge.Api/Forge.Api.csproj -c Release -o /app/publish
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
 WORKDIR /app
 
-# Node 20 + CLI claude (lancé en sous-processus par l'API)
-RUN apt-get update \
+# Conserver les .deb téléchargés pour que les cache mounts apt soient effectifs
+# (les images Debian purgent le cache apt par défaut via docker-clean).
+RUN rm -f /etc/apt/apt.conf.d/docker-clean \
+    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache
+
+# Node 20 (le CLI claude est lancé en sous-processus par l'API).
+# Cache mounts BuildKit : les paquets apt téléchargés sont réutilisés à chaque rebuild
+# de ce layer (au lieu d'être re-téléchargés ~330s). Les listes apt restent dans le mount,
+# donc l'image finale reste slim sans rm manuel.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
     && curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
-    && npm install -g @anthropic-ai/claude-code \
-    && apt-get purge -y gnupg \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    && apt-get purge -y gnupg
+
+# CLI Claude — layer séparé (ne se reconstruit pas quand seul Node change) avec
+# cache du téléchargement npm.
+RUN --mount=type=cache,target=/root/.npm \
+    npm install -g --no-audit --no-fund @anthropic-ai/claude-code
 
 COPY --from=build /app/publish ./
 
