@@ -148,3 +148,43 @@ body {
     transform: translateY(-2px);
   }
 }
+
+/* Loader marteau — pendant que Claude réfléchit */
+/* Marteau qui frappe (dans le bouton Envoyer) */
+.hammer-strike {
+  transform-origin: 30% 80%;
+  animation: hammer-strike 0.6s infinite ease-in-out;
+}
+@keyframes hammer-strike {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  40% {
+    transform: rotate(12deg);
+  }
+  55% {
+    transform: rotate(8deg);
+  }
+}
+/* Tête de marteau qui rebondit en tournant (sous le bouton) */
+.hammer-bounce-spin {
+  animation: hammer-bounce-spin 1s infinite ease-in-out;
+}
+@keyframes hammer-bounce-spin {
+  0% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(180deg);
+  }
+  100% {
+    transform: translateY(0) rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hammer-strike,
+  .hammer-bounce-spin {
+    animation: none;
+  }
+}

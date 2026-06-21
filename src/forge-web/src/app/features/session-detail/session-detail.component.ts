@@ -102,7 +102,7 @@ import { MarkdownViewComponent } from '../../shared/markdown-view.component';
               Valider
             </button>
           }
-          @if (session()!.status !== 'Draft') {
+          @if (session()!.status === 'Validated') {
             <button
               (click)="revertToDraft()"
               [disabled]="actionLoading()"
@@ -242,8 +242,25 @@ import { MarkdownViewComponent } from '../../shared/markdown-view.component';
               <button
                 (click)="sendMessage()"
                 [disabled]="!messageContent.trim() || session()!.status !== 'Draft' || sendLoading()"
-                class="absolute bottom-md right-md px-md h-9 bg-primary text-on-primary-fixed font-body-md text-body-md font-bold rounded-lg hover:bg-primary-container transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              >{{ sendLoading() ? 'Envoi…' : 'Envoyer' }}</button>
+                [class.opacity-40]="!sendLoading() && (!messageContent.trim() || session()!.status !== 'Draft')"
+                class="absolute bottom-md right-md px-md h-9 bg-primary text-on-primary-fixed font-body-md text-body-md font-bold rounded-lg hover:bg-primary-container transition-colors disabled:cursor-not-allowed flex items-center gap-xs"
+              >
+                @if (sendLoading()) {
+                  <svg class="hammer-strike" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M13.7 3.3a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0l-1.8-1.8-2.9 2.9 5.8 5.8a1.5 1.5 0 0 1-2.1 2.1l-5.8-5.8-1.5 1.5a1 1 0 0 1-1.4 0l-1.4-1.4a1 1 0 0 1 0-1.4l6.4-6.4-1.8-1.8a1 1 0 0 1 0-1.4z"/>
+                  </svg>
+                  <span>Forge…</span>
+                } @else {
+                  Envoyer
+                }
+              </button>
+              @if (sendLoading()) {
+                <div class="absolute right-md top-full mt-sm flex justify-center" style="width:16px">
+                  <svg class="hammer-bounce-spin text-primary" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M13.7 3.3a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4l-2.1 2.1a1 1 0 0 1-1.4 0l-1.8-1.8-2.9 2.9 5.8 5.8a1.5 1.5 0 0 1-2.1 2.1l-5.8-5.8-1.5 1.5a1 1 0 0 1-1.4 0l-1.4-1.4a1 1 0 0 1 0-1.4l6.4-6.4-1.8-1.8a1 1 0 0 1 0-1.4z"/>
+                  </svg>
+                </div>
+              }
             </div>
             @if (sendError()) {
               <p class="text-error font-body-md text-body-md mt-sm">{{ sendError() }}</p>
